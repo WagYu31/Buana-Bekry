@@ -1,0 +1,336 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Phone, MessageCircle } from 'lucide-react';
+import { AuditRecord, NavTab, PhotoItem, StoreMaster } from './types';
+import {
+  deleteAudit as storageDeleteAudit,
+  deleteStore as storageDeleteStore,
+  loadAllData,
+  replaceAllData,
+  saveAudit as storageSaveAudit,
+  saveStore as storageSaveStore,
+} from './lib/storage';
+import { importAuditExcelFile } from './lib/importExcel';
+import { Sidebar } from './components/Sidebar';
+import { DashboardView } from './components/DashboardView';
+import { AuditFormView } from './components/AuditFormView';
+import { StoresView } from './components/StoresView';
+import { HistoryView } from './components/HistoryView';
+import { SettingsView } from './components/SettingsView';
+import { PrintReportModal } from './components/PrintReportModal';
+import { PhotoLightbox } from './components/PhotoLightbox';
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [stores, setStores] = useState<StoreMaster[]>([]);
+  const [audits, setAudits] = useState<AuditRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [editingAudit, setEditingAudit] = useState<AuditRecord | null>(null);
+  const [viewingReport, setViewingReport] = useState<AuditRecord | null>(null);
+  const [previewPhoto, setPreviewPhoto] = useState<PhotoItem | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3400);
+  };
+
+  useEffect(() => {
+    loadAllData()
+      .then(({ stores: s, audits: a }) => {
+        setStores(s);
+        setAudits(a);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const openIssuesCount = useMemo(
+    () =>
+      audits.reduce(
+        (acc, a) =>
+          acc +
+          a.temuanUtama.filter((t) => t.status !== 'Closed').length +
+          a.kerusakan.filter((k) => k.sudahDilaporkan === 'Belum').length +
+          a.komplain.filter((k) => k.sudahDitangani === 'Belum').length,
+        0
+      ),
+    [audits]
+  );
+
+  const handleSaveAudit = async (record: AuditRecord, autoCreateStore?: StoreMaster) => {
+    if (autoCreateStore) {
+      await storageSaveStore(autoCreateStore);
+      setStores((prev) => [...prev, autoCreateStore]);
+    }
+    await storageSaveAudit(record);
+    setAudits((prev) => {
+      const exists = prev.some((x) => x.id === record.id);
+      return exists ? prev.map((x) => (x.id === record.id ? record : x)) : [record, ...prev];
+    });
+    setEditingAudit(null);
+    setActiveTab('dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`Audit ${record.namaToko} berhasil disimpan! Dashboard langsung diperbarui.`);
+  };
+
+  const handleUpdateAuditInline = async (record: AuditRecord) => {
+    await storageSaveAudit(record);
+    setAudits((prev) => prev.map((x) => (x.id === record.id ? record : x)));
+    showToast('Status berhasil diperbarui.');
+  };
+
+  const handleDeleteAudit = async (id: string) => {
+    await storageDeleteAudit(id);
+    setAudits((prev) => prev.filter((x) => x.id !== id));
+    showToast('Data kunjungan audit dihapus.');
+  };
+
+  const handleSaveStore = async (store: StoreMaster) => {
+    await storageSaveStore(store);
+    setStores((prev) => {
+      const exists = prev.some((x) => x.id === store.id);
+      return exists ? prev.map((x) => (x.id === store.id ? store : x)) : [...prev, store];
+    });
+    showToast(`Toko "${store.nama}" berhasil disimpan.`);
+  };
+
+  const handleDeleteStore = async (id: string) => {
+    await storageDeleteStore(id);
+    setStores((prev) => prev.filter((x) => x.id !== id));
+    showToast('Toko dihapus dari Master Toko.');
+  };
+
+  const handleClearAll = async () => {
+    await replaceAllData([], []);
+    setStores([]);
+    setAudits([]);
+    setEditingAudit(null);
+    showToast('Semua data dikosongkan. Siap diisi data asli!');
+  };
+
+  const handleImportBackup = async (s: StoreMaster[], a: AuditRecord[]) => {
+    await replaceAllData(s, a);
+    setStores(s);
+    setAudits(a);
+    showToast(`Backup dipulihkan: ${s.length} toko & ${a.length} kunjungan.`);
+  };
+
+  const handleImportExcel = async (file: File): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const res = await importAuditExcelFile(file, audits.length);
+      if (res.audits.length === 0) {
+        const msg = res.warnings[0] || 'Tidak ada data audit yang terbaca dari file Excel.';
+        showToast(msg);
+        return { ok: false, message: msg };
+      }
+
+      // Merge stores without duplicating existing store names
+      const mergedStores = [...stores];
+      const storeByName = new Map<string, StoreMaster>();
+      mergedStores.forEach((s) => storeByName.set(s.nama.toLowerCase(), s));
+
+      let addedStores = 0;
+      for (const impStore of res.stores) {
+        const key = impStore.nama.toLowerCase();
+        if (!storeByName.has(key)) {
+          const newStore: StoreMaster = {
+            ...impStore,
+            kode: `BN-${String(mergedStores.length + 1).padStart(3, '0')}`,
+          };
+          mergedStores.push(newStore);
+          storeByName.set(key, newStore);
+          addedStores++;
+        }
+      }
+
+      // Merge audits (update if same Store + Date already exists, otherwise prepend as new)
+      const mergedAudits = [...audits];
+      let addedAudits = 0;
+      let updatedAudits = 0;
+
+      for (const impAudit of res.audits) {
+        const linkedStore = storeByName.get(impAudit.namaToko.toLowerCase());
+        const normalized: AuditRecord = {
+          ...impAudit,
+          storeId: linkedStore?.id || impAudit.storeId,
+        };
+        const dupIdx = mergedAudits.findIndex(
+          (a) => a.namaToko.toLowerCase() === normalized.namaToko.toLowerCase() && a.tanggal === normalized.tanggal
+        );
+        if (dupIdx >= 0) {
+          mergedAudits[dupIdx] = { ...normalized, id: mergedAudits[dupIdx].id, auditCode: mergedAudits[dupIdx].auditCode };
+          updatedAudits++;
+        } else {
+          mergedAudits.unshift(normalized);
+          addedAudits++;
+        }
+      }
+
+      await replaceAllData(mergedStores, mergedAudits);
+      setStores(mergedStores);
+      setAudits(mergedAudits);
+      setActiveTab('dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const msg = `Berhasil import dari Excel! ${addedAudits} kunjungan baru${updatedAudits ? `, ${updatedAudits} diperbarui` : ''}${addedStores ? `, ${addedStores} toko baru didaftarkan` : ''}.`;
+      showToast(msg);
+      return { ok: true, message: msg };
+    } catch {
+      const msg = 'Gagal membaca file Excel. Pastikan file berformat .xlsx atau .xls yang valid.';
+      showToast(msg);
+      return { ok: false, message: msg };
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F6F4F0] text-slate-900">
+      <Sidebar
+        activeTab={activeTab}
+        onSelect={(tab) => {
+          if (tab !== 'audit-form') setEditingAudit(null);
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        storeCount={stores.length}
+        auditCount={audits.length}
+        openIssuesCount={openIssuesCount}
+      />
+
+      {/* Main Full-Width Content Area */}
+      <main className="no-print">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+          {loading ? (
+            <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+              <img src="/buana-logo.jpg" alt="BUANA" className="w-16 h-16 rounded-full animate-pulse bg-black" />
+              <p className="text-sm font-bold text-slate-500">Memuat Portal Audit BUANA…</p>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'dashboard' && (
+                <DashboardView
+                  stores={stores}
+                  audits={audits}
+                  onStartAudit={() => {
+                    setEditingAudit(null);
+                    setActiveTab('audit-form');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  onImportExcel={handleImportExcel}
+                  onViewReport={setViewingReport}
+                  onOpenHistory={() => setActiveTab('history')}
+                />
+              )}
+
+              {activeTab === 'audit-form' && (
+                <AuditFormView
+                  key={editingAudit?.id || 'new-audit'}
+                  stores={stores}
+                  existingAuditsCount={audits.length}
+                  editingAudit={editingAudit}
+                  onSave={handleSaveAudit}
+                  onCancelEdit={() => {
+                    setEditingAudit(null);
+                    setActiveTab('history');
+                  }}
+                  onPreviewPhoto={setPreviewPhoto}
+                />
+              )}
+
+              {activeTab === 'stores' && (
+                <StoresView
+                  stores={stores}
+                  audits={audits}
+                  onSaveStore={handleSaveStore}
+                  onDeleteStore={handleDeleteStore}
+                  onViewReport={setViewingReport}
+                />
+              )}
+
+              {activeTab === 'history' && (
+                <HistoryView
+                  audits={audits}
+                  onViewReport={setViewingReport}
+                  onEditAudit={(a) => {
+                    setEditingAudit(a);
+                    setActiveTab('audit-form');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  onDeleteAudit={handleDeleteAudit}
+                  onUpdateAudit={handleUpdateAuditInline}
+                  onPreviewPhoto={setPreviewPhoto}
+                />
+              )}
+
+              {activeTab === 'settings' && (
+                <SettingsView
+                  stores={stores}
+                  audits={audits}
+                  onClearAll={handleClearAll}
+                  onImportBackup={handleImportBackup}
+                  onImportExcel={handleImportExcel}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </main>
+
+      {/* Official Copyright & Support Footer */}
+      <footer className="no-print border-t border-slate-200/80 bg-white/80 backdrop-blur-md pb-24 lg:pb-0">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-center sm:text-left">
+            <img
+              src="/buana-logo.jpg"
+              alt="BUANA"
+              className="w-7 h-7 rounded-full object-cover ring-1 ring-amber-400 bg-black shrink-0"
+            />
+            <p className="text-xs text-slate-600">
+              <strong className="text-slate-900">© 2026 Wahyu</strong>
+              <span className="mx-1.5 text-slate-300">•</span>
+              <span>BUANA Bakery &amp; Coffee — Audit SC &amp; BI Portal. All rights reserved.</span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href="https://wa.me/6285771593522"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              WA: 0857-7159-3522
+            </a>
+            <a
+              href="tel:+6285771593522"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              Telepon
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {/* Printable Report Modal */}
+      <PrintReportModal
+        audit={viewingReport}
+        onClose={() => setViewingReport(null)}
+        onPreviewPhoto={setPreviewPhoto}
+      />
+
+      {/* Fullscreen Photo Lightbox */}
+      <PhotoLightbox photo={previewPhoto} onClose={() => setPreviewPhoto(null)} />
+
+      {/* Live Toast */}
+      {toast && (
+        <div className="no-print fixed bottom-20 lg:bottom-6 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl border border-amber-400/40">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;

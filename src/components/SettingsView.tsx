@@ -1,0 +1,270 @@
+import React, { useState } from 'react';
+import {
+  FileSpreadsheet,
+  Download,
+  Upload,
+  Trash2,
+  Cloud,
+  HardDrive,
+  CheckCircle2,
+  ShieldCheck,
+  Phone,
+  MessageCircle,
+  Copyright,
+} from 'lucide-react';
+import { AuditRecord, StoreMaster } from '../types';
+import { exportToExcel } from '../lib/exportExcel';
+import { isCloudConfigured } from '../lib/storage';
+
+interface SettingsViewProps {
+  stores: StoreMaster[];
+  audits: AuditRecord[];
+  onClearAll: () => Promise<void>;
+  onImportBackup: (stores: StoreMaster[], audits: AuditRecord[]) => Promise<void>;
+  onImportExcel: (file: File) => Promise<{ ok: boolean; message: string }>;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  stores,
+  audits,
+  onClearAll,
+  onImportBackup,
+  onImportExcel,
+}) => {
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [importingExcel, setImportingExcel] = useState(false);
+
+  const handleDownloadJson = () => {
+    const payload = {
+      app: 'BUANA Bakery & Coffee — Audit SC',
+      exportedAt: new Date().toISOString(),
+      stores,
+      audits,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BUANA_Audit_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusNote('Backup JSON berhasil diunduh (termasuk seluruh foto!).');
+  };
+
+  const handleUploadJson = async (files: FileList | null) => {
+    if (!files || !files[0]) return;
+    try {
+      const text = await files[0].text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.stores) || !Array.isArray(parsed.audits)) {
+        setStatusNote('Format file backup tidak valid.');
+        return;
+      }
+      await onImportBackup(parsed.stores, parsed.audits);
+      setStatusNote(`Berhasil memulihkan ${parsed.stores.length} toko dan ${parsed.audits.length} kunjungan audit!`);
+    } catch {
+      setStatusNote('Gagal membaca file JSON backup.');
+    }
+  };
+
+  return (
+    <div className="space-y-5 pb-20 lg:pb-8 max-w-4xl mx-auto">
+      {/* Banner */}
+      <div className="rounded-3xl bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 text-white p-6 shadow-lg">
+        <h1 className="text-xl font-extrabold">Export Laporan, Backup &amp; Sinkronisasi Cloud</h1>
+        <p className="text-xs text-rose-100 mt-1">
+          Unduh rekap Excel kapan saja, backup data + foto, atau hubungkan ke Vercel &amp; Supabase untuk 100+ toko real-time
+        </p>
+      </div>
+
+      {statusNote && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-800 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {statusNote}
+        </div>
+      )}
+
+      {/* Export & Backup Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <FileSpreadsheet className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">Import &amp; Export Excel (.xlsx)</h2>
+              <p className="text-xs text-slate-500">Import langsung file Excel yang sudah diisi (40 tab toko / tabel) tanpa ketik ulang!</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow transition">
+              <Upload className="w-3.5 h-3.5" />
+              {importingExcel ? 'Membaca…' : 'Import Excel'}
+              <input
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={async (e) => {
+                  if (!e.target.files?.[0]) return;
+                  setImportingExcel(true);
+                  const res = await onImportExcel(e.target.files[0]);
+                  setStatusNote(res.message);
+                  setImportingExcel(false);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                exportToExcel(stores, audits);
+                setStatusNote('File Excel (.xlsx) berhasil dibuat & diunduh!');
+              }}
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export Excel
+            </button>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">Backup &amp; Restore Lengkap (.json)</h2>
+              <p className="text-xs text-slate-500">Pindahkan seluruh data &amp; foto antar perangkat dengan 1 klik</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadJson}
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export Backup
+            </button>
+            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+              <Upload className="w-3.5 h-3.5" />
+              Import Backup
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  handleUploadJson(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      {/* Reset Data Controls */}
+      <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+        <h2 className="text-sm font-extrabold text-slate-900">Reset Data Aplikasi</h2>
+        <p className="text-xs text-slate-600">
+          Gunakan tombol di bawah ini hanya jika ingin mengosongkan seluruh data kunjungan dan master toko dari perangkat ini (disarankan Export Backup terlebih dahulu).
+        </p>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {confirmClear ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  await onClearAll();
+                  setConfirmClear(false);
+                  setStatusNote('Seluruh data berhasil dikosongkan. Siap diisi data asli!');
+                }}
+                className="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold"
+              >
+                Ya, Kosongkan Semua Data
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClear(false)}
+                className="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+              >
+                Batal
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition"
+            >
+              <Trash2 className="w-4 h-4" />
+              Kosongkan Semua Data
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Vercel + Supabase Cloud Sync Status */}
+      <div className="rounded-2xl bg-slate-900 text-white p-6 shadow-md space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            {isCloudConfigured ? (
+              <Cloud className="w-5 h-5 text-emerald-400" />
+            ) : (
+              <HardDrive className="w-5 h-5 text-amber-400" />
+            )}
+            <h2 className="text-sm font-extrabold">
+              Status Database: {isCloudConfigured ? 'Terhubung Supabase Cloud (Multi-HP Real-Time)' : 'Penyimpanan Lokal Browser (IndexedDB)'}
+            </h2>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            Siap Vercel
+          </span>
+        </div>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          Untuk mengaktifkan sinkronisasi otomatis antar HP auditor dan HP bos saat sudah di-deploy ke <strong>Vercel</strong>:
+        </p>
+        <ol className="text-xs text-slate-300 space-y-1 list-decimal list-inside">
+          <li>Buat project gratis di <strong>supabase.com</strong> → jalankan file <code className="text-amber-300">supabase-schema.sql</code> di SQL Editor.</li>
+          <li>Di dashboard <strong>Vercel → Settings → Environment Variables</strong>, isi <code className="text-amber-300">VITE_SUPABASE_URL</code> dan <code className="text-amber-300">VITE_SUPABASE_ANON_KEY</code> lalu Redeploy.</li>
+          <li>Aplikasi otomatis beralih ke mode Cloud Real-Time untuk 100+ toko!</li>
+        </ol>
+      </div>
+
+      {/* Hak Cipta & Kontak Support Card */}
+      <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-5 border border-amber-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <Copyright className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900">Hak Cipta &amp; Bantuan Teknis</h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              © 2026 <strong>Wahyu</strong> • BUANA Bakery &amp; Coffee Audit SC Portal. Hubungi kontak berikut jika butuh bantuan atau penambahan fitur.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="https://wa.me/6285771593522"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            WhatsApp 0857-7159-3522
+          </a>
+          <a
+            href="tel:+6285771593522"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-xs font-bold transition"
+          >
+            <Phone className="w-3.5 h-3.5" />
+            Telepon
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+};
