@@ -8,6 +8,7 @@ import {
   Cloud,
   HardDrive,
   Plus,
+  RefreshCw,
 } from 'lucide-react';
 import { NavTab } from '../types';
 import { isCloudConfigured } from '../lib/storage';
@@ -18,6 +19,8 @@ interface SidebarProps {
   storeCount: number;
   auditCount: number;
   openIssuesCount: number;
+  syncing?: boolean;
+  onSync?: () => void;
 }
 
 const NAV_ITEMS: {
@@ -88,6 +91,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   storeCount,
   auditCount,
   openIssuesCount,
+  syncing = false,
+  onSync,
 }) => {
   return (
     <>
@@ -169,18 +174,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </nav>
 
-          {/* Right: Live Storage Chip + Primary CTA */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs">
+          {/* Right: Live Storage Chip + Sync + Primary CTA */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onSync}
+              title={isCloudConfigured ? 'Sinkronkan data terbaru dari Supabase Cloud' : 'Muat ulang data lokal'}
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/90 text-xs transition"
+            >
               {isCloudConfigured ? (
                 <Cloud className="w-3.5 h-3.5 text-emerald-600" />
               ) : (
                 <HardDrive className="w-3.5 h-3.5 text-amber-600" />
               )}
-              <span className="font-bold text-slate-700">{storeCount} Toko</span>
-              <span className="text-slate-300">•</span>
-              <span className="font-semibold text-slate-500">{auditCount} Audit</span>
-            </div>
+              <span className="hidden xl:inline font-bold text-slate-700">
+                {isCloudConfigured ? 'Cloud' : `${storeCount} Toko`}
+              </span>
+              <span className="hidden xl:inline text-slate-300">•</span>
+              <span className="hidden xl:inline font-semibold text-slate-500">{auditCount} Audit</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${syncing ? 'animate-spin text-emerald-600' : ''}`} />
+            </button>
 
             <button
               type="button"

@@ -1375,7 +1375,7 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
                         {ph.tag || 'Foto'}
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-medium">
-                        {estimateDataUrlKB(ph.dataUrl)} KB
+                        {ph.dataUrl.startsWith('http') ? 'Cloud ✓' : `${estimateDataUrlKB(ph.dataUrl)} KB`}
                       </span>
                     </div>
                     <div className="absolute top-2 right-2 flex gap-1">

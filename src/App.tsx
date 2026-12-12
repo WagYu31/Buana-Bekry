@@ -4,6 +4,7 @@ import { AuditRecord, NavTab, PhotoItem, StoreMaster } from './types';
 import {
   deleteAudit as storageDeleteAudit,
   deleteStore as storageDeleteStore,
+  isCloudConfigured,
   loadAllData,
   replaceAllData,
   saveAudit as storageSaveAudit,
@@ -24,6 +25,7 @@ export function App() {
   const [stores, setStores] = useState<StoreMaster[]>([]);
   const [audits, setAudits] = useState<AuditRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
 
   const [editingAudit, setEditingAudit] = useState<AuditRecord | null>(null);
   const [viewingReport, setViewingReport] = useState<AuditRecord | null>(null);
@@ -35,6 +37,24 @@ export function App() {
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3400);
   };
 
+  const syncData = async (silent = false) => {
+    setSyncing(true);
+    try {
+      const { stores: s, audits: a, source } = await loadAllData();
+      setStores(s);
+      setAudits(a);
+      if (!silent) {
+        showToast(
+          source === 'cloud'
+            ? `Sinkron Cloud sukses (${s.length} toko • ${a.length} audit terbaru).`
+            : `Data dimuat (${s.length} toko • ${a.length} audit).`
+        );
+      }
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   useEffect(() => {
     loadAllData()
       .then(({ stores: s, audits: a }) => {
@@ -42,6 +62,16 @@ export function App() {
         setAudits(a);
       })
       .finally(() => setLoading(false));
+
+    // Auto-sync when switching back to browser tab so Boss sees live updates from all 5 auditors!
+    if (!isCloudConfigured) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        syncData(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
   const openIssuesCount = useMemo(
@@ -62,20 +92,24 @@ export function App() {
       await storageSaveStore(autoCreateStore);
       setStores((prev) => [...prev, autoCreateStore]);
     }
-    await storageSaveAudit(record);
+    const saved = await storageSaveAudit(record);
     setAudits((prev) => {
-      const exists = prev.some((x) => x.id === record.id);
-      return exists ? prev.map((x) => (x.id === record.id ? record : x)) : [record, ...prev];
+      const exists = prev.some((x) => x.id === saved.id);
+      return exists ? prev.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...prev];
     });
     setEditingAudit(null);
     setActiveTab('dashboard');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast(`Audit ${record.namaToko} berhasil disimpan! Dashboard langsung diperbarui.`);
+    showToast(
+      isCloudConfigured
+        ? `Audit ${saved.namaToko} tersimpan ke Cloud! Semua tim langsung bisa lihat.`
+        : `Audit ${saved.namaToko} berhasil disimpan! Dashboard langsung diperbarui.`
+    );
   };
 
   const handleUpdateAuditInline = async (record: AuditRecord) => {
-    await storageSaveAudit(record);
-    setAudits((prev) => prev.map((x) => (x.id === record.id ? record : x)));
+    const saved = await storageSaveAudit(record);
+    setAudits((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
     showToast('Status berhasil diperbarui.');
   };
 
@@ -101,7 +135,7 @@ export function App() {
   };
 
   const handleClearAll = async () => {
-    await replaceAllData([], []);
+    await replaceAllData([], [], true);
     setStores([]);
     setAudits([]);
     setEditingAudit(null);
@@ -194,6 +228,8 @@ export function App() {
         storeCount={stores.length}
         auditCount={audits.length}
         openIssuesCount={openIssuesCount}
+        syncing={syncing}
+        onSync={() => syncData(false)}
       />
 
       {/* Main Full-Width Content Area */}
