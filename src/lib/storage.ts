@@ -78,14 +78,21 @@ async function idbReplaceAll<T>(storeName: string, items: T[]): Promise<void> {
   });
 }
 
+function sbAuthHeaders(extra?: Record<string, string>) {
+  // Support BOTH legacy JWT anon key (eyJ...) AND new Supabase publishable key (sb_publishable_...)
+  const base: Record<string, string> = { apikey: SUPABASE_KEY };
+  if (SUPABASE_KEY.startsWith('eyJ')) {
+    base.Authorization = `Bearer ${SUPABASE_KEY}`;
+  }
+  return { ...base, ...extra };
+}
+
 function sbHeaders(extra?: Record<string, string>) {
-  return {
-    apikey: SUPABASE_KEY,
-    Authorization: `Bearer ${SUPABASE_KEY}`,
+  return sbAuthHeaders({
     'Content-Type': 'application/json',
     Prefer: 'resolution=merge-duplicates',
     ...extra,
-  };
+  });
 }
 
 /**
@@ -100,12 +107,10 @@ async function uploadPhotoToSupabase(auditId: string, photo: PhotoItem): Promise
     const safePath = `${encodeURIComponent(auditId)}/${encodeURIComponent(photo.id)}.jpg`;
     const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/audit-photos/${safePath}`, {
       method: 'POST',
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
+      headers: sbAuthHeaders({
         'Content-Type': 'image/jpeg',
         'x-upsert': 'true',
-      },
+      }),
       body: blob,
     });
     if (upRes.ok) {
