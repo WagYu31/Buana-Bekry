@@ -199,7 +199,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       </div>
 
                       {/* Mini Section Score Pills */}
-                      <div className="mt-3.5 grid grid-cols-7 gap-1">
+                      <div className="mt-3.5 grid grid-cols-4 sm:grid-cols-7 gap-1.5">
                         {s.sections.map((sec) => (
                           <div key={sec.code} className="rounded-lg bg-slate-50 border border-slate-100 py-1 text-center">
                             <span className="block text-[9px] font-bold text-slate-400">{sec.code}</span>

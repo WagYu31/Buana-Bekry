@@ -360,8 +360,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-bold transition">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+            <label className="cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-bold transition">
               <FileSpreadsheet className="w-4 h-4" />
               {importing ? 'Mengimpor…' : 'Import Excel (.xlsx)'}
               <input
@@ -377,7 +377,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onStartAudit}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-sm font-extrabold shadow-lg shadow-amber-900/40 transition"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-lg shadow-amber-900/40 transition"
             >
               <PlusCircle className="w-4 h-4" />
               Isi Audit Toko Baru
@@ -620,15 +620,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       })()}
 
       {/* 6 Colorful Vibrant Power BI KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-3.5">
         {/* Card 1 */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-4 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-100">Rata-rata Skor</span>
-            <Award className="w-5 h-5 text-blue-200" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-3.5 sm:p-4 shadow-md">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-100">Rata-rata Skor</span>
+            <Award className="w-4 h-4 sm:w-5 sm:h-5 text-blue-200 shrink-0" />
           </div>
-          <p className="text-3xl font-extrabold mt-2 tabular-nums">{metrics.avgScore.toFixed(2)}</p>
-          <p className="text-[11px] text-blue-100 mt-1 font-medium">
+          <p className="text-2xl sm:text-3xl font-extrabold mt-2 tabular-nums">{metrics.avgScore.toFixed(2)}</p>
+          <p className="text-[10px] sm:text-[11px] text-blue-100 mt-1 font-medium">
             {metrics.totalVisits === 0
               ? 'Target KPI ≥ 85'
               : metrics.avgScore >= 85
@@ -640,61 +640,61 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Card 2 */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-4 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">% Capai KPI ≥85</span>
-            <CheckCircle2 className="w-5 h-5 text-emerald-100" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-3.5 sm:p-4 shadow-md">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-100">% Capai KPI ≥85</span>
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-100 shrink-0" />
           </div>
-          <p className="text-3xl font-extrabold mt-2 tabular-nums">{metrics.pctKPI.toFixed(2)}%</p>
-          <p className="text-[11px] text-emerald-100 mt-1 font-medium">
+          <p className="text-2xl sm:text-3xl font-extrabold mt-2 tabular-nums">{metrics.pctKPI.toFixed(2)}%</p>
+          <p className="text-[10px] sm:text-[11px] text-emerald-100 mt-1 font-medium">
             {metrics.countBaik} Baik • {metrics.countPerlu} Perbaikan
           </p>
         </div>
 
         {/* Card 3 */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 text-white p-4 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-100">Total Kunjungan</span>
-            <ClipboardCheck className="w-5 h-5 text-sky-100" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 text-white p-3.5 sm:p-4 shadow-md">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-sky-100">Total Kunjungan</span>
+            <ClipboardCheck className="w-4 h-4 sm:w-5 sm:h-5 text-sky-100 shrink-0" />
           </div>
-          <p className="text-3xl font-extrabold mt-2">{metrics.totalVisits}</p>
-          <p className="text-[11px] text-sky-100 mt-1 font-medium">
+          <p className="text-2xl sm:text-3xl font-extrabold mt-2 tabular-nums">{metrics.totalVisits}</p>
+          <p className="text-[10px] sm:text-[11px] text-sky-100 mt-1 font-medium">
             {metrics.uniqueAuditedStores} dari {metrics.totalActiveStores} toko teraudit
           </p>
         </div>
 
         {/* Card 4 */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white p-4 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-100">Audit Kurang &lt;70</span>
-            <Flame className="w-5 h-5 text-rose-100" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white p-3.5 sm:p-4 shadow-md">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-100">Audit Kurang &lt;70</span>
+            <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-rose-100 shrink-0" />
           </div>
-          <p className="text-3xl font-extrabold mt-2">{metrics.countKurang}</p>
-          <p className="text-[11px] text-rose-100 mt-1 font-medium">
+          <p className="text-2xl sm:text-3xl font-extrabold mt-2 tabular-nums">{metrics.countKurang}</p>
+          <p className="text-[10px] sm:text-[11px] text-rose-100 mt-1 font-medium">
             {metrics.countKurang > 0 ? 'Re-audit maks. 1 minggu' : '✓ Nol toko di bawah 70'}
           </p>
         </div>
 
         {/* Card 5 */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white p-4 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-100">Temuan Open</span>
-            <AlertTriangle className="w-5 h-5 text-amber-100" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white p-3.5 sm:p-4 shadow-md">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-100">Temuan Open</span>
+            <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-100 shrink-0" />
           </div>
-          <p className="text-3xl font-extrabold mt-2">{metrics.temuanOpen}</p>
-          <p className="text-[11px] text-amber-100 mt-1 font-medium">
+          <p className="text-2xl sm:text-3xl font-extrabold mt-2 tabular-nums">{metrics.temuanOpen}</p>
+          <p className="text-[10px] sm:text-[11px] text-amber-100 mt-1 font-medium">
             {metrics.temuanOverdue} Overdue • {metrics.rusakBelum} Rusak Blm Lapor
           </p>
         </div>
 
         {/* Card 6 */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 text-white p-4 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-violet-100">Nilai SPG / SPB</span>
-            <Star className="w-5 h-5 text-amber-300 fill-amber-300" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 text-white p-3.5 sm:p-4 shadow-md">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-violet-100">Nilai SPG / SPB</span>
+            <Star className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 fill-amber-300 shrink-0" />
           </div>
-          <p className="text-3xl font-extrabold mt-2">{metrics.avgSpg.toFixed(2)}</p>
-          <p className="text-[11px] text-violet-100 mt-1 font-medium">
+          <p className="text-2xl sm:text-3xl font-extrabold mt-2 tabular-nums">{metrics.avgSpg.toFixed(2)}</p>
+          <p className="text-[10px] sm:text-[11px] text-violet-100 mt-1 font-medium">
             Skala 1–5 ({metrics.totalSpgEvaluated} evaluasi)
           </p>
         </div>
@@ -761,7 +761,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <BarChart data={metrics.sectionChart} layout="vertical" margin={{ top: 0, right: 20, left: 6, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
                 <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748B' }} />
-                <YAxis type="category" dataKey="name" width={118} tick={{ fontSize: 11, fill: '#1E293B', fontWeight: 600 }} />
+                <YAxis type="category" dataKey="name" width={104} tick={{ fontSize: 10, fill: '#1E293B', fontWeight: 600 }} />
                 <Tooltip
                   contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12 }}
                   formatter={(val: number) => [`${Number(val).toFixed(2)} / 100`, 'Skor Bagian']}
@@ -878,7 +878,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <BarChart data={metrics.paretoChart} layout="vertical" margin={{ top: 0, right: 24, left: 4, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
                   <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <YAxis type="category" dataKey="label" width={165} tick={{ fontSize: 11, fill: '#1E293B', fontWeight: 600 }} />
+                  <YAxis type="category" dataKey="label" width={126} tick={{ fontSize: 10, fill: '#1E293B', fontWeight: 600 }} />
                   <Tooltip
                     contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12 }}
                     formatter={(val: number) => [`${val}x tidak sesuai`, 'Temuan']}

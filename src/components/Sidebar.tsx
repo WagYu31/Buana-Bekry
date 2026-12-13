@@ -101,32 +101,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Thin vibrant brand gradient hairline on top */}
         <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-orange-500 via-rose-500 via-violet-500 to-sky-500" />
 
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-[70px] flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: BUANA Brand Badge (pops crisply on white!) */}
           <button
             type="button"
             onClick={() => onSelect('dashboard')}
-            className="flex items-center gap-3 group shrink-0 text-left focus:outline-none"
+            className="flex items-center gap-2.5 sm:gap-3 group shrink-0 text-left focus:outline-none min-w-0"
           >
-            <div className="relative">
+            <div className="relative shrink-0">
               <img
                 src="/buana-logo.jpg"
                 alt="BUANA Bakery & Coffee"
-                className="w-11 h-11 rounded-full object-cover ring-2 ring-amber-400/90 shadow-md group-hover:scale-105 transition-transform bg-black"
+                className="w-9 h-9 sm:w-11 sm:h-11 rounded-full object-cover ring-2 ring-amber-400/90 shadow-md group-hover:scale-105 transition-transform bg-black"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-base font-black tracking-tight text-slate-900 leading-none">
+                <span className="text-sm sm:text-base font-black tracking-tight text-slate-900 leading-none">
                   BUANA
                 </span>
-                <span className="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider border border-amber-200/80">
+                <span className="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider border border-amber-200/80">
                   Audit SC
                 </span>
               </div>
-              <p className="text-[11px] font-semibold text-slate-500 mt-0.5 leading-none">
-                Bakery &amp; Coffee • Audit Operasional
+              <p className="text-[10px] sm:text-[11px] font-semibold text-slate-500 mt-0.5 leading-none truncate">
+                Bakery &amp; Coffee <span className="hidden xs:inline sm:inline">• Audit Operasional</span>
               </p>
             </div>
           </button>
@@ -174,13 +174,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </nav>
 
-          {/* Right: Live Storage Chip + Sync + Primary CTA */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Live Storage Chip + Sync + Primary CTA (Visible on Mobile & Desktop!) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onSync}
               title={isCloudConfigured ? 'Sinkronkan data terbaru dari Supabase Cloud' : 'Muat ulang data lokal'}
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/90 text-xs transition"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/90 text-xs transition"
             >
               {isCloudConfigured ? (
                 <Cloud className="w-3.5 h-3.5 text-emerald-600" />
@@ -198,10 +198,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelect('audit-form')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-white text-xs font-extrabold shadow-md shadow-emerald-600/25 hover:shadow-lg transition-all"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-white text-xs font-extrabold shadow-md shadow-emerald-600/25 hover:shadow-lg transition-all"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Audit Baru</span>
+              <span className="hidden sm:inline">Audit Baru</span>
+              <span className="sm:hidden">Audit</span>
             </button>
           </div>
         </div>

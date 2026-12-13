@@ -270,7 +270,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F4F0] text-slate-900">
+    <div className="min-h-screen bg-[#F6F4F0] text-slate-900 overflow-x-hidden">
       <Sidebar
         activeTab={activeTab}
         onSelect={(tab) => {
@@ -449,7 +449,7 @@ export function App() {
 
       {/* Live Toast */}
       {toast && (
-        <div className="no-print fixed bottom-20 lg:bottom-6 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl border border-amber-400/40">
+        <div className="no-print fixed bottom-24 inset-x-4 sm:inset-x-auto sm:right-4 lg:bottom-6 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl border border-amber-400/40">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toast}</span>
         </div>

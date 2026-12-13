@@ -264,8 +264,105 @@ export const StoresView: React.FC<StoresViewProps> = ({
             </div>
           </div>
 
-          {/* Heatmap Scorecard Table */}
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          {/* Mobile-First Executive Store Cards (zero horizontal scroll on phones!) */}
+          <div className="md:hidden space-y-3">
+            {filteredScorecard.length === 0 ? (
+              <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center text-xs text-slate-400">
+                Belum ada toko yang cocok. Tambahkan toko di tab &quot;Kelola Master Toko&quot; atau langsung isi audit!
+              </div>
+            ) : (
+              filteredScorecard.map((st) => {
+                const tone = getScoreTone(st.avgScore);
+                const secLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+                return (
+                  <div
+                    key={st.nama}
+                    className="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-slate-900 text-base leading-tight truncate">{st.nama}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {st.kode} • {st.area}
+                        </p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          {st.visits}x kunjungan • {st.latest ? formatDateID(st.latest.audit.tanggal) : 'Belum diaudit'}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className={`inline-block px-2.5 py-1 rounded-full text-sm font-extrabold border tabular-nums ${tone.pill}`}>
+                          {st.avgScore !== null ? st.avgScore.toFixed(2) : '—'}
+                        </span>
+                        {st.avgScore !== null && st.totalActive > 0 && (
+                          <span className="block text-[10px] font-semibold text-slate-500 mt-0.5 tabular-nums">
+                            {st.totalSesuai}/{st.totalActive} poin
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 7-Section Responsive Mini Heatmap Grid */}
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {st.secStats.map((sec, i) => (
+                        <div
+                          key={secLetters[i]}
+                          className={`rounded-xl px-2 py-1.5 text-center border border-slate-200/60 ${heatCellClass(sec.score)}`}
+                        >
+                          <span className="block text-[9px] font-extrabold uppercase opacity-70">{secLetters[i]}</span>
+                          <span className="block text-[11px] font-extrabold tabular-nums leading-tight mt-0.5">
+                            {sec.score !== null ? sec.score.toFixed(2) : '—'}
+                          </span>
+                          {sec.score !== null && (
+                            <span className="block text-[9px] font-semibold opacity-65 tabular-nums">
+                              {sec.sesuai}/{sec.active}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                      {/* 8th slot: Temuan/H summary badge */}
+                      <div className="rounded-xl px-2 py-1.5 text-center border border-slate-200/60 bg-slate-50 flex flex-col items-center justify-center">
+                        <span className="block text-[9px] font-extrabold uppercase text-slate-400">Temuan</span>
+                        {st.openTemuan === 0 && st.rusakBelum === 0 && st.kompBelum === 0 ? (
+                          <span className="text-xs font-extrabold text-emerald-600 mt-0.5">✓ Aman</span>
+                        ) : (
+                          <span className="text-[10px] font-extrabold text-rose-600 mt-0.5">
+                            {st.openTemuan + st.rusakBelum + st.kompBelum} Open
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {st.latest && (
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => onEditAudit(st.latest!.audit)}
+                          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold border border-emerald-200/70 transition"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          Edit / Foto
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onViewReport(st.latest!.audit)}
+                          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold border border-blue-200/70 transition"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          Laporan
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+            <div className="rounded-xl bg-slate-100/90 border border-slate-200 px-3.5 py-2.5 text-[11px] text-slate-600">
+              <strong className="text-slate-800">Rumus Resmi:</strong> Skor Total = Total Sesuai ÷ (54 − N/A) × 100
+            </div>
+          </div>
+
+          {/* Desktop & Tablet Heatmap Scorecard Table */}
+          <div className="hidden md:block rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead className="bg-slate-900 text-white font-bold">

@@ -310,7 +310,7 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6 pb-28 lg:pb-12 max-w-5xl mx-auto">
       {/* Sticky Live Score & Progress Bar */}
-      <div className="sticky top-[74px] z-20 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg p-3.5 sm:px-5">
+      <div className="sticky top-[62px] sm:top-[74px] z-20 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg p-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <img src="/buana-logo.jpg" alt="BUANA" className="w-10 h-10 rounded-full object-cover ring-2 ring-amber-400 shrink-0 hidden sm:block bg-black" />

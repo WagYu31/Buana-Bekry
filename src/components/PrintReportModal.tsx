@@ -68,22 +68,22 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 print-only-container">
-      <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden print-only-container">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden print-only-container">
         {/* Top Action Bar (hidden when printing!) */}
-        <div className="no-print sticky top-0 z-10 px-4 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="no-print sticky top-0 z-10 px-3.5 sm:px-5 py-3 sm:py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <img src="/buana-logo.jpg" alt="BUANA" className="w-8 h-8 rounded-full object-cover bg-black shrink-0" />
             <div className="min-w-0">
-              <p className="text-sm font-extrabold truncate">
+              <p className="text-xs sm:text-sm font-extrabold truncate">
                 Laporan Audit — {audit.namaToko} ({audit.auditCode})
               </p>
-              <p className="text-[11px] text-slate-300">Bisa langsung tambah foto, edit data, atau cetak PDF</p>
+              <p className="hidden sm:block text-[11px] text-slate-300">Bisa langsung tambah foto, edit data, atau cetak PDF</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
-              <Camera className="w-4 h-4" />
-              {uploading ? 'Mengupload…' : '+ Tambah Foto'}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <label className="cursor-pointer inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] sm:text-xs font-extrabold transition">
+              <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              {uploading ? 'Upload…' : '+ Foto'}
               <input
                 type="file"
                 accept="image/*"
@@ -98,24 +98,24 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <button
               type="button"
               onClick={() => onEdit(audit)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] sm:text-xs font-extrabold transition"
             >
-              <Edit3 className="w-4 h-4" />
-              Edit Data
+              <Edit3 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              Edit
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] sm:text-xs font-extrabold transition"
             >
-              <Printer className="w-4 h-4" />
-              Cetak / PDF
+              <Printer className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              PDF
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Tutup laporan"
-              className="p-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-white transition"
+              className="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-white transition"
             >
               <X className="w-4 h-4" />
             </button>
@@ -123,17 +123,17 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         </div>
 
         {/* Printable A4 Content */}
-        <div className="p-6 sm:p-8 space-y-6 text-slate-900">
+        <div className="p-4 sm:p-8 space-y-5 sm:space-y-6 text-slate-900">
           {/* Official Header */}
-          <div className="flex items-center justify-between gap-4 pb-4 border-b-2 border-slate-900">
-            <div className="flex items-center gap-4">
-              <img src="/buana-logo.jpg" alt="BUANA Bakery & Coffee" className="w-16 h-16 rounded-full object-cover bg-black" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b-2 border-slate-900">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <img src="/buana-logo.jpg" alt="BUANA Bakery & Coffee" className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover bg-black shrink-0" />
               <div>
-                <h1 className="text-xl font-extrabold tracking-tight text-slate-900">Form Audit Kunjungan Toko — Audit SC</h1>
-                <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">BUANA Bakery &amp; Coffee • {audit.auditCode}</p>
+                <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900">Form Audit Kunjungan Toko — Audit SC</h1>
+                <p className="text-[11px] sm:text-xs font-bold text-amber-700 uppercase tracking-wider">BUANA Bakery &amp; Coffee • {audit.auditCode}</p>
               </div>
             </div>
-            <div className={`px-4 py-2 rounded-2xl border text-center ${tone.pill}`}>
+            <div className={`px-4 py-2 rounded-2xl border text-center self-start sm:self-auto ${tone.pill}`}>
               <span className="block text-[10px] font-bold uppercase">Skor Akhir</span>
               <span className="text-2xl font-extrabold tabular-nums">{summary.score !== null ? summary.score.toFixed(2) : '—'}</span>
               <span className="block text-[10px] font-bold">{summary.kategoriShort}</span>
@@ -141,7 +141,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           </div>
 
           {/* Identitas Kunjungan */}
-          <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
             <p><span className="text-slate-500">Nama Toko:</span> <strong className="text-slate-900">{audit.namaToko}</strong></p>
             <p><span className="text-slate-500">Area / SPV Toko:</span> <strong>{audit.area || '-'}</strong></p>
             <p><span className="text-slate-500">Tanggal Kunjungan:</span> <strong>{formatDateID(audit.tanggal)}</strong></p>
@@ -158,7 +158,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               <h2 className="text-xs font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-t-lg text-white" style={{ backgroundColor: sec.hex }}>
                 {sec.title}
               </h2>
-              <table className="w-full text-[11px] border-collapse border border-slate-300">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[500px] text-[11px] border-collapse border border-slate-300">
                 <thead className="bg-slate-100">
                   <tr>
                     <th className="border border-slate-300 px-2 py-1 w-10 text-center">No</th>
@@ -185,6 +186,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   })}
                 </tbody>
               </table>
+              </div>
               {sec.code === 'E' && audit.catatanStokMkt && (
                 <p className="text-[11px] mt-1 bg-sky-50 border border-sky-200 rounded px-2.5 py-1.5">
                   <strong>Catatan Stok Mkt SC:</strong> {audit.catatanStokMkt}
@@ -199,7 +201,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               <h2 className="text-xs font-extrabold uppercase px-3 py-1.5 rounded-t-lg bg-amber-600 text-white">
                 Evaluasi Kerja SPG/SPB (Nilai 1–5)
               </h2>
-              <table className="w-full text-[11px] border-collapse border border-slate-300">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[500px] text-[11px] border-collapse border border-slate-300">
                 <thead className="bg-slate-100">
                   <tr>
                     <th className="border border-slate-300 px-2 py-1 text-left">Nama SPG/SPB</th>
@@ -223,6 +226,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -231,7 +235,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <h2 className="text-xs font-extrabold uppercase px-3 py-1.5 rounded-t-lg bg-slate-900 text-white">
               I. Rekap Skor &amp; Tindakan Wajib
             </h2>
-            <table className="w-full text-[11px] border-collapse border border-slate-300">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[440px] text-[11px] border-collapse border border-slate-300">
               <thead className="bg-slate-100">
                 <tr>
                   <th className="border border-slate-300 px-2 py-1 text-left">Bagian</th>
@@ -265,6 +270,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </tr>
               </tbody>
             </table>
+            </div>
             <p className="text-xs mt-2">
               <strong>Kategori:</strong> {summary.kategori} • <strong>Tindakan:</strong> {summary.tindakan}
             </p>
@@ -276,7 +282,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               <h2 className="text-xs font-extrabold uppercase px-3 py-1.5 rounded-t-lg bg-indigo-700 text-white">
                 Temuan Utama &amp; Tindak Lanjut
               </h2>
-              <table className="w-full text-[11px] border-collapse border border-slate-300">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[500px] text-[11px] border-collapse border border-slate-300">
                 <thead className="bg-slate-100">
                   <tr>
                     <th className="border border-slate-300 px-2 py-1 text-left">Temuan</th>
@@ -298,6 +305,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
