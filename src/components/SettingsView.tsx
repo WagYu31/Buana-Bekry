@@ -14,7 +14,14 @@ import {
 } from 'lucide-react';
 import { AuditRecord, StoreMaster } from '../types';
 import { exportToExcel } from '../lib/exportExcel';
-import { hasSupabaseKey, hasSupabaseUrl, isCloudConfigured } from '../lib/storage';
+import {
+  hasSupabaseKey,
+  hasSupabaseUrl,
+  isCloudConfigured,
+  isSupabaseUrlValid,
+  replaceAllData,
+  supabaseKeyKind,
+} from '../lib/storage';
 
 interface SettingsViewProps {
   stores: StoreMaster[];
@@ -33,7 +40,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const [confirmClear, setConfirmClear] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [importingExcel, setImportingExcel] = useState(false);
+  const [pushingCloud, setPushingCloud] = useState(false);
 
   const handleDownloadJson = () => {
     const payload = {
@@ -224,13 +233,76 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <div className="flex flex-wrap gap-2 text-[11px]">
-          <span className={`px-2.5 py-1 rounded-lg font-bold ${hasSupabaseUrl ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
-            VITE_SUPABASE_URL: {hasSupabaseUrl ? '✓ Terpasang' : '✕ Belum terpasang'}
+          <span
+            className={`px-2.5 py-1 rounded-lg font-bold ${
+              hasSupabaseUrl && isSupabaseUrlValid
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-rose-500/20 text-rose-300'
+            }`}
+          >
+            VITE_SUPABASE_URL:{' '}
+            {!hasSupabaseUrl
+              ? '✕ Belum terpasang'
+              : isSupabaseUrlValid
+                ? '✓ Format valid'
+                : '✕ Format salah (wajib https://xxxx.supabase.co)'}
           </span>
-          <span className={`px-2.5 py-1 rounded-lg font-bold ${hasSupabaseKey ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
-            VITE_SUPABASE_ANON_KEY: {hasSupabaseKey ? '✓ Terpasang' : '✕ Belum terpasang'}
+          <span
+            className={`px-2.5 py-1 rounded-lg font-bold ${
+              hasSupabaseKey && (supabaseKeyKind === 'publishable' || supabaseKeyKind === 'legacy-jwt')
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-rose-500/20 text-rose-300'
+            }`}
+          >
+            VITE_SUPABASE_ANON_KEY:{' '}
+            {!hasSupabaseKey
+              ? '✕ Belum terpasang'
+              : supabaseKeyKind === 'publishable'
+                ? '✓ Publishable Key'
+                : supabaseKeyKind === 'legacy-jwt'
+                  ? '✓ Anon JWT Key'
+                  : supabaseKeyKind === 'secret-wrong'
+                    ? '✕ Salah (memakai Secret Key, ganti ke Publishable Key!)'
+                    : '✕ Format key tidak dikenali'}
           </span>
         </div>
+
+        {isCloudConfigured && (
+          <div className="pt-1 space-y-2">
+            <button
+              type="button"
+              disabled={pushingCloud}
+              onClick={async () => {
+                setPushingCloud(true);
+                setStatusError(null);
+                setStatusNote(null);
+                try {
+                  if (!isSupabaseUrlValid) {
+                    throw new Error('Isi VITE_SUPABASE_URL di Vercel salah format. Wajib: https://xxxx.supabase.co');
+                  }
+                  if (supabaseKeyKind === 'secret-wrong') {
+                    throw new Error('Isi VITE_SUPABASE_ANON_KEY salah memakai sb_secret_. Ganti ke sb_publishable_...');
+                  }
+                  await replaceAllData(stores, audits, false);
+                  setStatusNote(`Sinkron Cloud berhasil! ${stores.length} toko & ${audits.length} audit sudah di-upload ke Supabase.`);
+                } catch (err) {
+                  setStatusError(err instanceof Error ? err.message : 'Gagal menghubungi Supabase Cloud.');
+                } finally {
+                  setPushingCloud(false);
+                }
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 text-xs font-extrabold shadow transition"
+            >
+              <Cloud className="w-4 h-4" />
+              {pushingCloud ? 'Mengunggah ke Supabase Cloud…' : `Upload ${stores.length} Toko & ${audits.length} Audit ke Cloud Sekarang`}
+            </button>
+            {statusError && (
+              <div className="rounded-xl bg-rose-500/20 border border-rose-400/40 px-3 py-2 text-xs font-bold text-rose-200">
+                ⚠️ Error Cloud: {statusError}
+              </div>
+            )}
+          </div>
+        )}
         <p className="text-xs text-slate-300 leading-relaxed">
           Untuk mengaktifkan sinkronisasi otomatis antar HP auditor dan HP bos saat sudah di-deploy ke <strong>Vercel</strong>:
         </p>

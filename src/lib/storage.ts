@@ -14,11 +14,30 @@ const DB_VERSION = 1;
 const STORE_AUDITS = 'audits';
 const STORE_STORES = 'stores';
 
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '') || '';
-const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || '';
+function cleanEnv(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  return val.trim().replace(/^["']|["']$/g, '').trim();
+}
+
+const RAW_SUPABASE_URL = cleanEnv(import.meta.env.VITE_SUPABASE_URL).replace(/\/+$/, '');
+const SUPABASE_URL =
+  RAW_SUPABASE_URL && !/^https?:\/\//i.test(RAW_SUPABASE_URL) && RAW_SUPABASE_URL.includes('.supabase.co')
+    ? `https://${RAW_SUPABASE_URL}`
+    : RAW_SUPABASE_URL;
+const SUPABASE_KEY = cleanEnv(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 export const hasSupabaseUrl = Boolean(SUPABASE_URL);
 export const hasSupabaseKey = Boolean(SUPABASE_KEY);
+export const isSupabaseUrlValid = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL);
+export const supabaseKeyKind: 'publishable' | 'legacy-jwt' | 'secret-wrong' | 'unknown' | 'missing' = !SUPABASE_KEY
+  ? 'missing'
+  : SUPABASE_KEY.startsWith('sb_publishable_')
+    ? 'publishable'
+    : SUPABASE_KEY.startsWith('eyJ')
+      ? 'legacy-jwt'
+      : SUPABASE_KEY.startsWith('sb_secret_')
+        ? 'secret-wrong'
+        : 'unknown';
 export const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 function openDB(): Promise<IDBDatabase> {
@@ -148,6 +167,24 @@ export async function loadAllData(): Promise<{
   cloudError?: string;
 }> {
   if (isCloudConfigured) {
+    if (!isSupabaseUrlValid) {
+      const [stores, audits] = await Promise.all([idbGetAll<StoreMaster>(STORE_STORES), idbGetAll<AuditRecord>(STORE_AUDITS)]);
+      return {
+        stores,
+        audits,
+        source: 'local',
+        cloudError: 'Format VITE_SUPABASE_URL salah (wajib https://xxxx.supabase.co)',
+      };
+    }
+    if (supabaseKeyKind === 'secret-wrong') {
+      const [stores, audits] = await Promise.all([idbGetAll<StoreMaster>(STORE_STORES), idbGetAll<AuditRecord>(STORE_AUDITS)]);
+      return {
+        stores,
+        audits,
+        source: 'local',
+        cloudError: 'Key salah: memakai sb_secret_ (wajib pakai Publishable key sb_publishable_...)',
+      };
+    }
     try {
       const [sRes, aRes] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/buana_stores?select=payload&limit=1000`, { headers: sbHeaders() }),
@@ -183,11 +220,20 @@ export async function loadAllData(): Promise<{
         await Promise.all([idbReplaceAll(STORE_STORES, stores), idbReplaceAll(STORE_AUDITS, audits)]);
         return { stores, audits, source: 'cloud' };
       }
-      const errCode = !sRes.ok ? sRes.status : aRes.status;
+      const failedRes = !sRes.ok ? sRes : aRes;
+      let detail = `HTTP ${failedRes.status}`;
+      try {
+        const errBody = await failedRes.json();
+        if (errBody?.message) detail += ` — ${errBody.message}`;
+      } catch {
+        // ignore non-json error body
+      }
       const [stores, audits] = await Promise.all([idbGetAll<StoreMaster>(STORE_STORES), idbGetAll<AuditRecord>(STORE_AUDITS)]);
-      return { stores, audits, source: 'local', cloudError: `HTTP ${errCode}` };
-    } catch {
-      // Fall back to local IndexedDB cache when offline
+      return { stores, audits, source: 'local', cloudError: detail };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menghubungi server Supabase';
+      const [stores, audits] = await Promise.all([idbGetAll<StoreMaster>(STORE_STORES), idbGetAll<AuditRecord>(STORE_AUDITS)]);
+      return { stores, audits, source: 'local', cloudError: msg };
     }
   }
   const [stores, audits] = await Promise.all([idbGetAll<StoreMaster>(STORE_STORES), idbGetAll<AuditRecord>(STORE_AUDITS)]);
