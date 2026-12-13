@@ -17,6 +17,8 @@ const STORE_STORES = 'stores';
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '') || '';
 const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || '';
 
+export const hasSupabaseUrl = Boolean(SUPABASE_URL);
+export const hasSupabaseKey = Boolean(SUPABASE_KEY);
 export const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 function openDB(): Promise<IDBDatabase> {

@@ -8,6 +8,7 @@ interface StoresViewProps {
   audits: AuditRecord[];
   onSaveStore: (store: StoreMaster) => Promise<void>;
   onDeleteStore: (id: string) => Promise<void>;
+  onRenameArea: (oldArea: string, newArea: string) => Promise<void>;
   onViewReport: (audit: AuditRecord) => void;
   onEditAudit: (audit: AuditRecord) => void;
 }
@@ -25,6 +26,7 @@ export const StoresView: React.FC<StoresViewProps> = ({
   audits,
   onSaveStore,
   onDeleteStore,
+  onRenameArea,
   onViewReport,
   onEditAudit,
 }) => {
@@ -32,6 +34,8 @@ export const StoresView: React.FC<StoresViewProps> = ({
   const [search, setSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('Semua');
   const [statusFilter, setStatusFilter] = useState<'Semua' | 'Baik' | 'Perlu' | 'Kurang'>('Semua');
+  const [renameFrom, setRenameFrom] = useState('');
+  const [renameTo, setRenameTo] = useState('');
 
   // Add/Edit store form state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -399,11 +403,17 @@ export const StoresView: React.FC<StoresViewProps> = ({
               <span className="text-xs font-bold text-slate-600">Area / SPV Toko</span>
               <input
                 type="text"
-                placeholder="Contoh: Area 1 - SPV Rina"
+                list="master-area-list"
+                placeholder="Contoh: Taufiq Syahbani"
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
                 className="mt-1 w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-sm font-semibold"
               />
+              <datalist id="master-area-list">
+                {areas.map((a) => (
+                  <option key={a} value={a} />
+                ))}
+              </datalist>
             </label>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -463,7 +473,51 @@ export const StoresView: React.FC<StoresViewProps> = ({
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div className="lg:col-span-7 space-y-4">
+            {/* Tool Rapikan / Gabung Nama Area (SPV) jika ada typo */}
+            {areas.length > 0 && (
+              <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 space-y-2.5">
+                <h3 className="text-xs font-extrabold text-amber-950 uppercase tracking-wider">
+                  ✏️ Rapikan / Gabung Nama Area (SPV) Jika Ada Typo
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <select
+                    value={renameFrom}
+                    onChange={(e) => setRenameFrom(e.target.value)}
+                    className="sm:col-span-4 rounded-xl bg-white border border-amber-300 px-2.5 py-2 text-xs font-bold"
+                  >
+                    <option value="">Pilih nama salah…</option>
+                    {areas.map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    list="master-area-list"
+                    placeholder="Ganti jadi nama benar (mis. Taufiq Syahbani)…"
+                    value={renameTo}
+                    onChange={(e) => setRenameTo(e.target.value)}
+                    className="sm:col-span-5 rounded-xl bg-white border border-amber-300 px-3 py-2 text-xs font-semibold"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!renameFrom || !renameTo.trim()) return;
+                      await onRenameArea(renameFrom, renameTo);
+                      setRenameFrom('');
+                      setRenameTo('');
+                    }}
+                    className="sm:col-span-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold py-2 transition"
+                  >
+                    Gabung / Ubah
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-slate-900">Daftar Master Toko ({stores.length})</h3>
               <span className="text-xs text-slate-500">Siap 100+ toko</span>
@@ -513,6 +567,7 @@ export const StoresView: React.FC<StoresViewProps> = ({
                   </div>
                 ))
               )}
+            </div>
             </div>
           </div>
         </div>

@@ -10,7 +10,7 @@ import {
   saveAudit as storageSaveAudit,
   saveStore as storageSaveStore,
 } from './lib/storage';
-import { importAuditExcelFile } from './lib/importExcel';
+import { importAuditExcelFile, normalizeAreaName } from './lib/importExcel';
 import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './components/DashboardView';
 import { AuditFormView } from './components/AuditFormView';
@@ -55,11 +55,36 @@ export function App() {
     }
   };
 
+  const cleanKnownTypos = (sList: StoreMaster[], aList: AuditRecord[]) => {
+    let changed = false;
+    const nextStores = sList.map((st) => {
+      const fixed = normalizeAreaName(st.area);
+      if (fixed !== st.area) {
+        changed = true;
+        return { ...st, area: fixed };
+      }
+      return st;
+    });
+    const nextAudits = aList.map((au) => {
+      const fixed = normalizeAreaName(au.area);
+      if (fixed !== au.area) {
+        changed = true;
+        return { ...au, area: fixed };
+      }
+      return au;
+    });
+    return { nextStores, nextAudits, changed };
+  };
+
   useEffect(() => {
     loadAllData()
-      .then(({ stores: s, audits: a }) => {
-        setStores(s);
-        setAudits(a);
+      .then(async ({ stores: s, audits: a }) => {
+        const { nextStores, nextAudits, changed } = cleanKnownTypos(s, a);
+        setStores(nextStores);
+        setAudits(nextAudits);
+        if (changed) {
+          await replaceAllData(nextStores, nextAudits);
+        }
       })
       .finally(() => setLoading(false));
 
@@ -133,6 +158,17 @@ export function App() {
     await storageDeleteStore(id);
     setStores((prev) => prev.filter((x) => x.id !== id));
     showToast('Toko dihapus dari Master Toko.');
+  };
+
+  const handleRenameArea = async (oldArea: string, newArea: string) => {
+    const target = newArea.trim();
+    if (!oldArea || !target || oldArea === target) return;
+    const nextStores = stores.map((st) => (st.area === oldArea ? { ...st, area: target } : st));
+    const nextAudits = audits.map((au) => (au.area === oldArea ? { ...au, area: target, updatedAt: new Date().toISOString() } : au));
+    await replaceAllData(nextStores, nextAudits);
+    setStores(nextStores);
+    setAudits(nextAudits);
+    showToast(`Nama Area "${oldArea}" berhasil diganti/digabung menjadi "${target}".`);
   };
 
   const handleClearAll = async () => {
@@ -279,6 +315,7 @@ export function App() {
                   audits={audits}
                   onSaveStore={handleSaveStore}
                   onDeleteStore={handleDeleteStore}
+                  onRenameArea={handleRenameArea}
                   onViewReport={setViewingReport}
                   onEditAudit={(a) => {
                     setEditingAudit(a);

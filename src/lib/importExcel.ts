@@ -44,6 +44,12 @@ function str(val: unknown): string {
   return String(val).trim();
 }
 
+export function normalizeAreaName(area: string): string {
+  const trimmed = area.trim().replace(/\s+/g, ' ');
+  if (trimmed.toLowerCase() === 'taufik syahbani') return 'Taufiq Syahbani';
+  return trimmed;
+}
+
 function parseExcelDate(val: unknown): string {
   if (val === null || val === undefined || val === '') return new Date().toISOString().slice(0, 10);
   if (typeof val === 'number' && val > 20000 && val < 90000) {
@@ -371,7 +377,7 @@ function parseVerticalSheet(sheetName: string, sheet: XLSX.WorkSheet, seq: numbe
     auditCode: `AUD-${String(seq).padStart(3, '0')}`,
     storeId: '',
     namaToko: finalNamaToko,
-    area: area || 'Area Umum',
+    area: normalizeAreaName(area) || 'Area Umum',
     areaManager,
     tanggal: parseExcelDate(tanggalRaw),
     jamDatang,
@@ -460,7 +466,7 @@ function parseTabularWorkbook(wb: XLSX.WorkBook, mainSheetName: string, nextSeq:
       auditCode: auditCodeRaw || `AUD-${String(seq).padStart(3, '0')}`,
       storeId: '',
       namaToko: namaToko || `Toko ${seq}`,
-      area: (colArea >= 0 ? str(row[colArea]) : '') || 'Area Umum',
+      area: normalizeAreaName(colArea >= 0 ? str(row[colArea]) : '') || 'Area Umum',
       areaManager: colAM >= 0 ? str(row[colAM]) : '',
       tanggal: colTgl >= 0 ? parseExcelDate(row[colTgl]) : now.slice(0, 10),
       jamDatang: (colDatang >= 0 ? str(row[colDatang]) : '') || '09:00',

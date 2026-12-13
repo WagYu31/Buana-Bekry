@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { AuditRecord, StoreMaster } from '../types';
 import { exportToExcel } from '../lib/exportExcel';
-import { isCloudConfigured } from '../lib/storage';
+import { hasSupabaseKey, hasSupabaseUrl, isCloudConfigured } from '../lib/storage';
 
 interface SettingsViewProps {
   stores: StoreMaster[];
@@ -221,6 +221,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
             Siap Vercel
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2 text-[11px]">
+          <span className={`px-2.5 py-1 rounded-lg font-bold ${hasSupabaseUrl ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
+            VITE_SUPABASE_URL: {hasSupabaseUrl ? '✓ Terpasang' : '✕ Belum terpasang'}
+          </span>
+          <span className={`px-2.5 py-1 rounded-lg font-bold ${hasSupabaseKey ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
+            VITE_SUPABASE_ANON_KEY: {hasSupabaseKey ? '✓ Terpasang' : '✕ Belum terpasang'}
           </span>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">

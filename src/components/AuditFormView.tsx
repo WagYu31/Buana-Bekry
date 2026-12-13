@@ -95,6 +95,11 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
   const scoreSummary = useMemo(() => computeAuditScore(form.answers, form.spgEvaluations), [form.answers, form.spgEvaluations]);
   const scoreTone = getScoreTone(scoreSummary.score);
 
+  const existingAreas = useMemo(
+    () => Array.from(new Set(stores.map((s) => s.area).filter(Boolean))).sort(),
+    [stores]
+  );
+
   const selectedMasterStore = useMemo(
     () => stores.find((s) => s.id === form.storeId || s.nama.toLowerCase() === form.namaToko.trim().toLowerCase()),
     [stores, form.storeId, form.namaToko]
@@ -442,11 +447,17 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
             <span className="text-xs font-bold text-slate-700">Area / SPV Toko</span>
             <input
               type="text"
-              placeholder="Contoh: Area 1 - SPV Rina"
+              list="audit-area-suggestions"
+              placeholder="Pilih atau ketik nama SPV (mis. Taufiq Syahbani)"
               value={form.area}
               onChange={(e) => setForm((p) => ({ ...p, area: e.target.value }))}
               className="mt-1 w-full rounded-xl bg-slate-50 border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
+            <datalist id="audit-area-suggestions">
+              {existingAreas.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
           </label>
 
           <label className="block">
