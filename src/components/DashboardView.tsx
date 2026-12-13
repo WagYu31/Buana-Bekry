@@ -23,7 +23,12 @@ import {
   AlertTriangle,
   Flame,
   Star,
-  Filter,
+  SlidersHorizontal,
+  Calendar,
+  MapPin,
+  Store,
+  ClipboardList,
+  ChevronDown,
   RotateCcw,
   PlusCircle,
   FileSpreadsheet,
@@ -419,85 +424,200 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {/* Power BI Interactive Slicer / Filter Ribbon */}
-      <div className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200/80">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <Filter className="w-4 h-4 text-amber-500" />
-            Filter Periode &amp; Outlet
+      {/* Apple-Grade Executive Filter Ribbon */}
+      {(() => {
+        const activeCount = [filterMonth, filterArea, filterStore, filterJenis].filter((v) => v !== 'Semua').length;
+        return (
+          <div className="rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 shadow-[0_2px_18px_rgba(15,23,42,0.04)] overflow-hidden">
+            {/* Compact Header Bar */}
+            <div className="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-slate-50/80 via-white to-amber-50/30">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm shadow-amber-500/20">
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-extrabold tracking-tight text-slate-800">
+                    Filter Periode &amp; Outlet
+                  </span>
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 tabular-nums">
+                    {metrics.totalVisits} kunjungan ditampilkan
+                  </span>
+                  {activeCount > 0 && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200/80">
+                      {activeCount} filter aktif
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 px-3 py-1 rounded-full transition"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset Filter
+                </button>
+              ) : (
+                <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Menampilkan seluruh data aktif
+                </span>
+              )}
+            </div>
+
+            {/* 4 Sculpted Filter Tiles */}
+            <div className="p-3 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {/* 1. Periode / Bulan */}
+              <label
+                className={`group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer ${
+                  filterMonth !== 'Semua'
+                    ? 'bg-sky-50/50 border-sky-300 ring-1 ring-sky-200/70 shadow-sm'
+                    : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+                } focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20`}
+              >
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                    filterMonth !== 'Semua'
+                      ? 'bg-sky-500 text-white shadow-sm shadow-sky-500/30'
+                      : 'bg-sky-50 text-sky-600 group-hover:bg-sky-100'
+                  }`}
+                >
+                  <Calendar className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 flex-1 pr-5">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                    Periode / Bulan
+                  </span>
+                  <select
+                    value={filterMonth}
+                    onChange={(e) => setFilterMonth(e.target.value)}
+                    className="mt-1 w-full appearance-none bg-transparent text-[13px] font-bold text-slate-900 focus:outline-none cursor-pointer truncate"
+                  >
+                    <option value="Semua">Semua Bulan</option>
+                    {monthOptions.map((m) => (
+                      <option key={m} value={m}>
+                        {formatMonthLabel(m)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-colors" />
+              </label>
+
+              {/* 2. Area / SPV Toko */}
+              <label
+                className={`group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer ${
+                  filterArea !== 'Semua'
+                    ? 'bg-violet-50/50 border-violet-300 ring-1 ring-violet-200/70 shadow-sm'
+                    : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+                } focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-500/20`}
+              >
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                    filterArea !== 'Semua'
+                      ? 'bg-violet-500 text-white shadow-sm shadow-violet-500/30'
+                      : 'bg-violet-50 text-violet-600 group-hover:bg-violet-100'
+                  }`}
+                >
+                  <MapPin className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 flex-1 pr-5">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                    Area / SPV Toko
+                  </span>
+                  <select
+                    value={filterArea}
+                    onChange={(e) => setFilterArea(e.target.value)}
+                    className="mt-1 w-full appearance-none bg-transparent text-[13px] font-bold text-slate-900 focus:outline-none cursor-pointer truncate"
+                  >
+                    <option value="Semua">Semua Area / SPV</option>
+                    {areaOptions.map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-colors" />
+              </label>
+
+              {/* 3. Nama Toko */}
+              <label
+                className={`group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer ${
+                  filterStore !== 'Semua'
+                    ? 'bg-emerald-50/50 border-emerald-300 ring-1 ring-emerald-200/70 shadow-sm'
+                    : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+                } focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500/20`}
+              >
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                    filterStore !== 'Semua'
+                      ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30'
+                      : 'bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100'
+                  }`}
+                >
+                  <Store className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 flex-1 pr-5">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                    Outlet / Toko
+                  </span>
+                  <select
+                    value={filterStore}
+                    onChange={(e) => setFilterStore(e.target.value)}
+                    className="mt-1 w-full appearance-none bg-transparent text-[13px] font-bold text-slate-900 focus:outline-none cursor-pointer truncate"
+                  >
+                    <option value="Semua">Semua Toko ({storeOptions.length})</option>
+                    {storeOptions.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-colors" />
+              </label>
+
+              {/* 4. Jenis Kunjungan */}
+              <label
+                className={`group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer ${
+                  filterJenis !== 'Semua'
+                    ? 'bg-amber-50/60 border-amber-300 ring-1 ring-amber-200/70 shadow-sm'
+                    : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+                } focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-500/20`}
+              >
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                    filterJenis !== 'Semua'
+                      ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30'
+                      : 'bg-amber-50 text-amber-600 group-hover:bg-amber-100'
+                  }`}
+                >
+                  <ClipboardList className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 flex-1 pr-5">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                    Jenis Kunjungan
+                  </span>
+                  <select
+                    value={filterJenis}
+                    onChange={(e) => setFilterJenis(e.target.value)}
+                    className="mt-1 w-full appearance-none bg-transparent text-[13px] font-bold text-slate-900 focus:outline-none cursor-pointer truncate"
+                  >
+                    <option value="Semua">Semua Jenis</option>
+                    <option value="Rutin">Rutin</option>
+                    <option value="Dadakan">Dadakan</option>
+                    <option value="Tindak lanjut temuan sebelumnya">Tindak lanjut temuan sebelumnya</option>
+                  </select>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-colors" />
+              </label>
+            </div>
           </div>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg transition"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Semua Filter
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <label className="block">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">Periode / Bulan</span>
-            <select
-              value={filterMonth}
-              onChange={(e) => setFilterMonth(e.target.value)}
-              className="mt-1 w-full rounded-xl bg-sky-50/70 border border-sky-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-            >
-              <option value="Semua">Semua Bulan</option>
-              {monthOptions.map((m) => (
-                <option key={m} value={m}>
-                  {formatMonthLabel(m)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">Area / SPV Toko</span>
-            <select
-              value={filterArea}
-              onChange={(e) => setFilterArea(e.target.value)}
-              className="mt-1 w-full rounded-xl bg-violet-50/70 border border-violet-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500"
-            >
-              <option value="Semua">Semua Area / SPV</option>
-              {areaOptions.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">Nama Toko</span>
-            <select
-              value={filterStore}
-              onChange={(e) => setFilterStore(e.target.value)}
-              className="mt-1 w-full rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              <option value="Semua">Semua Toko ({storeOptions.length})</option>
-              {storeOptions.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">Jenis Kunjungan</span>
-            <select
-              value={filterJenis}
-              onChange={(e) => setFilterJenis(e.target.value)}
-              className="mt-1 w-full rounded-xl bg-amber-50/70 border border-amber-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-            >
-              <option value="Semua">Semua Jenis</option>
-              <option value="Rutin">Rutin</option>
-              <option value="Dadakan">Dadakan</option>
-              <option value="Tindak lanjut temuan sebelumnya">Tindak lanjut temuan sebelumnya</option>
-            </select>
-          </label>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* 6 Colorful Vibrant Power BI KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
