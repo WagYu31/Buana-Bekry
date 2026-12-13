@@ -19,6 +19,7 @@ import { HistoryView } from './components/HistoryView';
 import { SettingsView } from './components/SettingsView';
 import { PrintReportModal } from './components/PrintReportModal';
 import { PhotoLightbox } from './components/PhotoLightbox';
+import { SaveSuccessModal } from './components/SaveSuccessModal';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
@@ -28,7 +29,9 @@ export function App() {
   const [syncing, setSyncing] = useState(false);
 
   const [editingAudit, setEditingAudit] = useState<AuditRecord | null>(null);
+  const [formNonce, setFormNonce] = useState(0);
   const [viewingReport, setViewingReport] = useState<AuditRecord | null>(null);
+  const [savedSuccess, setSavedSuccess] = useState<{ audit: AuditRecord; isUpdate: boolean } | null>(null);
   const [previewPhoto, setPreviewPhoto] = useState<PhotoItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -113,6 +116,7 @@ export function App() {
   );
 
   const handleSaveAudit = async (record: AuditRecord, autoCreateStore?: StoreMaster) => {
+    const isUpdate = audits.some((x) => x.id === record.id);
     if (autoCreateStore) {
       await storageSaveStore(autoCreateStore);
       setStores((prev) => [...prev, autoCreateStore]);
@@ -123,13 +127,7 @@ export function App() {
       return exists ? prev.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...prev];
     });
     setEditingAudit(null);
-    setActiveTab('dashboard');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast(
-      isCloudConfigured
-        ? `Audit ${saved.namaToko} tersimpan ke Cloud! Semua tim langsung bisa lihat.`
-        : `Audit ${saved.namaToko} berhasil disimpan! Dashboard langsung diperbarui.`
-    );
+    setSavedSuccess({ audit: saved, isUpdate });
   };
 
   const handleUpdateAuditInline = async (record: AuditRecord) => {
@@ -296,7 +294,7 @@ export function App() {
 
               {activeTab === 'audit-form' && (
                 <AuditFormView
-                  key={editingAudit?.id || 'new-audit'}
+                  key={editingAudit?.id || `new-audit-${formNonce}`}
                   stores={stores}
                   existingAuditsCount={audits.length}
                   editingAudit={editingAudit}
@@ -390,6 +388,29 @@ export function App() {
           </div>
         </div>
       </footer>
+
+      {/* Apple-Style Save Success Modal */}
+      <SaveSuccessModal
+        audit={savedSuccess?.audit || null}
+        isUpdate={Boolean(savedSuccess?.isUpdate)}
+        onGoDashboard={() => {
+          setSavedSuccess(null);
+          setActiveTab('dashboard');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onViewReport={(a) => {
+          setSavedSuccess(null);
+          setActiveTab('dashboard');
+          setViewingReport(a);
+        }}
+        onNewAudit={() => {
+          setSavedSuccess(null);
+          setEditingAudit(null);
+          setFormNonce((n) => n + 1);
+          setActiveTab('audit-form');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
 
       {/* Printable Report Modal */}
       <PrintReportModal

@@ -193,8 +193,12 @@ function parseVerticalSheet(sheetName: string, sheet: XLSX.WorkSheet, seq: numbe
       const jam = firstNonEmpty(row, 2, 6);
       if (jam) {
         const parts = jam.split(/[-–—]/).map((x) => x.trim());
-        if (parts[0]) jamDatang = parts[0];
-        if (parts[1]) jamPulang = parts[1];
+        const fmtT = (t: string) => {
+          const m = t.match(/(\d{1,2})[:.](\d{2})/);
+          return m ? `${m[1].padStart(2, '0')}:${m[2]}` : t;
+        };
+        if (parts[0]) jamDatang = fmtT(parts[0]);
+        if (parts[1]) jamPulang = fmtT(parts[1]);
       }
       continue;
     }

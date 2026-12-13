@@ -45,8 +45,19 @@ interface AuditFormViewProps {
 
 const uid = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
+function normalizeTimeHHMM(val: string, fallback: string): string {
+  const m = val.trim().match(/^(\d{1,2})[:.](\d{2})/);
+  if (!m) return fallback;
+  return `${m[1].padStart(2, '0')}:${m[2]}`;
+}
+
 function buildInitialState(editing: AuditRecord | null, nextSeq: number): AuditRecord {
-  if (editing) return JSON.parse(JSON.stringify(editing));
+  if (editing) {
+    const copy: AuditRecord = JSON.parse(JSON.stringify(editing));
+    copy.jamDatang = normalizeTimeHHMM(copy.jamDatang || '', '09:00');
+    copy.jamPulang = normalizeTimeHHMM(copy.jamPulang || '', '11:30');
+    return copy;
+  }
   const today = new Date().toISOString().slice(0, 10);
   return {
     id: uid('aud'),
