@@ -132,10 +132,10 @@ export const StoresView: React.FC<StoresViewProps> = ({
       const sorted = [...entry.audits].sort((a, b) => b.audit.tanggal.localeCompare(a.audit.tanggal));
       const latest = sorted[0] || null;
       const validScores = sorted.map((x) => x.summary.score).filter((v): v is number => v !== null);
-      const avgScore = validScores.length ? Math.round((validScores.reduce((a, b) => a + b, 0) / validScores.length) * 10) / 10 : null;
+      const avgScore = validScores.length ? Math.round((validScores.reduce((a, b) => a + b, 0) / validScores.length) * 100) / 100 : null;
       const secStats = [0, 1, 2, 3, 4, 5, 6].map((idx) => {
         const vals = sorted.map((x) => x.summary.sections[idx].score).filter((v): v is number => v !== null);
-        const score = vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
+        const score = vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100 : null;
         const sesuai = sorted.reduce((acc, x) => acc + x.summary.sections[idx].sesuai, 0);
         const active = sorted.reduce((acc, x) => acc + (x.summary.sections[idx].totalPoints - x.summary.sections[idx].na), 0);
         return { score, sesuai, active };
@@ -308,7 +308,7 @@ export const StoresView: React.FC<StoresViewProps> = ({
                           <td className="px-2.5 py-3 text-center">
                             <div className="flex flex-col items-center">
                               <span className={`inline-block px-2.5 py-0.5 rounded-full font-extrabold border tabular-nums ${tone.pill}`}>
-                                {st.avgScore !== null ? st.avgScore.toFixed(1) : '—'}
+                                {st.avgScore !== null ? st.avgScore.toFixed(2) : '—'}
                               </span>
                               {st.avgScore !== null && st.totalActive > 0 && (
                                 <span className="text-[10px] font-semibold text-slate-500 mt-1 tabular-nums">
@@ -321,11 +321,11 @@ export const StoresView: React.FC<StoresViewProps> = ({
                             <td
                               key={i}
                               className={`px-2 py-2.5 text-center ${heatCellClass(sec.score)}`}
-                              title={sec.score !== null ? `${sec.sesuai} Sesuai dari ${sec.active} poin aktif (${sec.score.toFixed(1)}%)` : 'Belum dinilai'}
+                              title={sec.score !== null ? `${sec.sesuai} Sesuai dari ${sec.active} poin aktif (${sec.score.toFixed(2)}%)` : 'Belum dinilai'}
                             >
                               {sec.score !== null ? (
                                 <div className="flex flex-col items-center leading-tight">
-                                  <span className="tabular-nums">{sec.score.toFixed(0)}</span>
+                                  <span className="tabular-nums">{sec.score.toFixed(2)}</span>
                                   <span className="text-[10px] font-semibold opacity-65 tabular-nums mt-0.5">
                                     {sec.sesuai}/{sec.active}
                                   </span>

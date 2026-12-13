@@ -333,8 +333,8 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
             <div className="text-right">
               <div className="flex items-center justify-end gap-1.5">
                 <span className="text-xs font-semibold text-slate-500">Skor Live:</span>
-                <span className={`text-xl font-extrabold ${scoreTone.text}`}>
-                  {scoreSummary.score !== null ? scoreSummary.score.toFixed(1) : '—'}
+                <span className={`text-xl font-extrabold tabular-nums ${scoreTone.text}`}>
+                  {scoreSummary.score !== null ? scoreSummary.score.toFixed(2) : '—'}
                 </span>
               </div>
               <span className={`inline-block px-2 py-0.5 text-[10px] font-bold rounded-full border ${scoreTone.pill}`}>
@@ -619,7 +619,7 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
                   <h2 className="text-base font-extrabold">{sec.title}</h2>
                   <p className="text-xs text-white/85">
                     {secScore.filled}/{sec.count} diisi • {secScore.sesuai} Sesuai • {secScore.tidak} Tidak • {secScore.na} N/A
-                    {secScore.score !== null && ` • Skor: ${secScore.score.toFixed(1)}`}
+                    {secScore.score !== null && ` • Skor: ${secScore.score.toFixed(2)}`}
                   </p>
                 </div>
               </div>
@@ -1188,8 +1188,8 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
             <h2 className="text-base font-extrabold">I. Rekap Skor Otomatis &amp; Temuan Utama</h2>
             <p className="text-xs text-indigo-200">Rumus resmi: jumlah Sesuai ÷ (54 – jumlah N/A) × 100</p>
           </div>
-          <span className={`px-3.5 py-1.5 rounded-full text-sm font-extrabold border ${scoreTone.pill}`}>
-            {scoreSummary.score !== null ? `${scoreSummary.score.toFixed(1)} — ${scoreSummary.kategoriShort}` : 'Belum dinilai'}
+          <span className={`px-3.5 py-1.5 rounded-full text-sm font-extrabold border tabular-nums ${scoreTone.pill}`}>
+            {scoreSummary.score !== null ? `${scoreSummary.score.toFixed(2)} — ${scoreSummary.kategoriShort}` : 'Belum dinilai'}
           </span>
         </div>
 
@@ -1215,8 +1215,8 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
                     <td className="px-3 py-2 text-center font-bold text-emerald-600">{s.sesuai}</td>
                     <td className="px-3 py-2 text-center font-bold text-rose-600">{s.tidak}</td>
                     <td className="px-3 py-2 text-center text-slate-500">{s.na}</td>
-                    <td className="px-3 py-2 text-center font-extrabold text-slate-900">
-                      {s.score !== null ? s.score.toFixed(1) : 'N/A'}
+                    <td className="px-3 py-2 text-center font-extrabold text-slate-900 tabular-nums">
+                      {s.score !== null ? s.score.toFixed(2) : 'N/A'}
                     </td>
                   </tr>
                 ))}
@@ -1226,8 +1226,8 @@ export const AuditFormView: React.FC<AuditFormViewProps> = ({
                   <td className="px-3 py-2.5 text-center text-emerald-700">{scoreSummary.sesuai}</td>
                   <td className="px-3 py-2.5 text-center text-rose-700">{scoreSummary.tidak}</td>
                   <td className="px-3 py-2.5 text-center text-slate-600">{scoreSummary.na}</td>
-                  <td className="px-3 py-2.5 text-center text-base text-blue-700">
-                    {scoreSummary.score !== null ? scoreSummary.score.toFixed(1) : '—'}
+                  <td className="px-3 py-2.5 text-center text-base text-blue-700 tabular-nums">
+                    {scoreSummary.score !== null ? scoreSummary.score.toFixed(2) : '—'}
                   </td>
                 </tr>
               </tbody>

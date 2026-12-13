@@ -191,8 +191,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         </div>
 
                         <div className="text-right shrink-0">
-                          <span className={`inline-block px-3 py-1 rounded-full text-sm font-extrabold border ${tone.pill}`}>
-                            {s.score !== null ? s.score.toFixed(1) : '—'}
+                          <span className={`inline-block px-3 py-1 rounded-full text-sm font-extrabold border tabular-nums ${tone.pill}`}>
+                            {s.score !== null ? s.score.toFixed(2) : '—'}
                           </span>
                           <p className="text-[10px] font-bold text-slate-500 mt-1">{s.kategoriShort}</p>
                         </div>
@@ -203,8 +203,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         {s.sections.map((sec) => (
                           <div key={sec.code} className="rounded-lg bg-slate-50 border border-slate-100 py-1 text-center">
                             <span className="block text-[9px] font-bold text-slate-400">{sec.code}</span>
-                            <span className="text-[11px] font-extrabold text-slate-800">
-                              {sec.score !== null ? sec.score.toFixed(0) : '—'}
+                            <span className="text-[10px] font-extrabold text-slate-800 tabular-nums">
+                              {sec.score !== null ? sec.score.toFixed(2) : '—'}
                             </span>
                           </div>
                         ))}

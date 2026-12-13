@@ -45,7 +45,7 @@ export function computeAuditScore(answers: Record<string, CheckStatus>, spgEvals
     totalTidak += tidak;
     totalNA += na;
     const denom = sec.count - na;
-    const score = sesuai + tidak > 0 && denom > 0 ? Math.round((sesuai / denom) * 1000) / 10 : null;
+    const score = sesuai + tidak > 0 && denom > 0 ? Math.round((sesuai / denom) * 10000) / 100 : null;
     return {
       code: sec.code,
       title: sec.title,
@@ -60,8 +60,8 @@ export function computeAuditScore(answers: Record<string, CheckStatus>, spgEvals
   });
 
   const denom = 54 - totalNA;
-  // Exact official formula: jumlah Sesuai ÷ (54 – jumlah N/A) × 100
-  const score = totalSesuai + totalTidak > 0 && denom > 0 ? Math.round((totalSesuai / denom) * 1000) / 10 : null;
+  // Exact official formula: jumlah Sesuai ÷ (54 – jumlah N/A) × 100 (real value, 2 decimal places)
+  const score = totalSesuai + totalTidak > 0 && denom > 0 ? Math.round((totalSesuai / denom) * 10000) / 100 : null;
 
   let kategori: AuditScoreSummary['kategori'] = 'Belum dinilai';
   let kategoriShort: AuditScoreSummary['kategoriShort'] = 'Belum Dinilai';

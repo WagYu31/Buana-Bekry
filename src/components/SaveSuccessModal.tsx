@@ -117,7 +117,7 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
                 Skor Akhir
               </span>
               <span className={`block text-xl font-black tracking-tight tabular-nums mt-0.5 ${tone.text}`}>
-                {summary.score !== null ? summary.score.toFixed(1) : '—'}
+                {summary.score !== null ? summary.score.toFixed(2) : '—'}
               </span>
               <span className="block text-[10px] font-bold text-slate-600 truncate">
                 {summary.kategoriShort}

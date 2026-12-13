@@ -130,11 +130,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Aggregate KPIs & Chart Data
   const metrics = useMemo(() => {
     const validScores = filtered.map((f) => f.summary.score).filter((v): v is number => v !== null);
-    const avgScore = validScores.length ? Math.round((validScores.reduce((a, b) => a + b, 0) / validScores.length) * 10) / 10 : 0;
+    const avgScore = validScores.length ? Math.round((validScores.reduce((a, b) => a + b, 0) / validScores.length) * 100) / 100 : 0;
     const countBaik = validScores.filter((s) => s >= 85).length;
     const countPerlu = validScores.filter((s) => s >= 70 && s < 85).length;
     const countKurang = validScores.filter((s) => s < 70).length;
-    const pctKPI = validScores.length ? Math.round((countBaik / validScores.length) * 1000) / 10 : 0;
+    const pctKPI = validScores.length ? Math.round((countBaik / validScores.length) * 10000) / 100 : 0;
 
     const uniqueAuditedStores = new Set(filtered.map((f) => f.audit.namaToko)).size;
     const totalActiveStores = Math.max(stores.filter((s) => s.status === 'Aktif').length, uniqueAuditedStores);
@@ -193,7 +193,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       .map(([ym, vals]) => ({
         month: formatMonthLabel(ym),
         ym,
-        avg: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10,
+        avg: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 100) / 100,
         visits: vals.length,
         target: 85,
       }));
@@ -202,7 +202,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const sectionChart = AUDIT_SECTIONS.map((sec, idx) => {
       const vals = filtered.map((f) => f.summary.sections[idx].score).filter((v): v is number => v !== null);
       const totalTidak = filtered.reduce((acc, f) => acc + f.summary.sections[idx].tidak, 0);
-      const avg = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : 0;
+      const avg = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 100) / 100 : 0;
       return {
         code: sec.code,
         name: sec.shortTitle,
@@ -234,7 +234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       .map(([area, vals], idx) => ({
         area: area.length > 20 ? area.slice(0, 19) + '…' : area,
         fullArea: area,
-        avg: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10,
+        avg: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 100) / 100,
         visits: vals.length,
         target: 85,
         color: AREA_COLORS[idx % AREA_COLORS.length],
@@ -282,7 +282,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       nama: st.nama,
       area: st.area,
       visits: st.scores.length,
-      avg: Math.round((st.scores.reduce((x, y) => x + y, 0) / st.scores.length) * 10) / 10,
+      avg: Math.round((st.scores.reduce((x, y) => x + y, 0) / st.scores.length) * 100) / 100,
       latestAudit: st.latestAudit,
     }));
     const topStores = [...storeRankings].sort((a, b) => b.avg - a.avg).slice(0, 8);
@@ -507,7 +507,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-[11px] font-bold uppercase tracking-wider text-blue-100">Rata-rata Skor</span>
             <Award className="w-5 h-5 text-blue-200" />
           </div>
-          <p className="text-3xl font-extrabold mt-2">{metrics.avgScore.toFixed(1)}</p>
+          <p className="text-3xl font-extrabold mt-2 tabular-nums">{metrics.avgScore.toFixed(2)}</p>
           <p className="text-[11px] text-blue-100 mt-1 font-medium">
             {metrics.totalVisits === 0
               ? 'Target KPI ≥ 85'
@@ -525,7 +525,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">% Capai KPI ≥85</span>
             <CheckCircle2 className="w-5 h-5 text-emerald-100" />
           </div>
-          <p className="text-3xl font-extrabold mt-2">{metrics.pctKPI.toFixed(1)}%</p>
+          <p className="text-3xl font-extrabold mt-2 tabular-nums">{metrics.pctKPI.toFixed(2)}%</p>
           <p className="text-[11px] text-emerald-100 mt-1 font-medium">
             {metrics.countBaik} Baik • {metrics.countPerlu} Perbaikan
           </p>
@@ -608,7 +608,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <YAxis domain={[50, 100]} tick={{ fontSize: 11, fill: '#64748B' }} />
                   <Tooltip
                     contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12 }}
-                    formatter={(val: number, name: string) => [name === 'avg' ? `${val} poin` : val, name === 'avg' ? 'Rata-rata Skor' : name]}
+                    formatter={(val: number, name: string) => [name === 'avg' ? `${Number(val).toFixed(2)} poin` : val, name === 'avg' ? 'Rata-rata Skor' : name]}
                   />
                   <ReferenceLine y={85} stroke="#10B981" strokeDasharray="5 5" strokeWidth={2} />
                   <Area
@@ -644,7 +644,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <YAxis type="category" dataKey="name" width={118} tick={{ fontSize: 11, fill: '#1E293B', fontWeight: 600 }} />
                 <Tooltip
                   contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12 }}
-                  formatter={(val: number) => [`${val} / 100`, 'Avg Skor']}
+                  formatter={(val: number) => [`${Number(val).toFixed(2)} / 100`, 'Skor Bagian']}
                 />
                 <ReferenceLine x={85} stroke="#10B981" strokeDasharray="4 4" />
                 <Bar dataKey="avg" radius={[0, 8, 8, 0]} barSize={18}>
@@ -726,7 +726,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <Tooltip
                     contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12 }}
                     formatter={(val: number, name: string) => [
-                      name === 'avg' ? `${val} poin` : `${val}`,
+                      name === 'avg' ? `${Number(val).toFixed(2)} poin` : `${val}`,
                       name === 'avg' ? 'Rata-rata Skor' : 'Target KPI',
                     ]}
                   />
@@ -821,8 +821,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold border ${tone.pill}`}>
-                        {st.avg.toFixed(1)}
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold border tabular-nums ${tone.pill}`}>
+                        {st.avg.toFixed(2)}
                       </span>
                       <Eye className="w-4 h-4 text-slate-400" />
                     </div>
@@ -867,8 +867,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold border ${tone.pill}`}>
-                        {st.avg.toFixed(1)}
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold border tabular-nums ${tone.pill}`}>
+                        {st.avg.toFixed(2)}
                       </span>
                       <Eye className="w-4 h-4 text-slate-400" />
                     </div>

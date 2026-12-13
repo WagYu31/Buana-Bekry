@@ -135,7 +135,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             </div>
             <div className={`px-4 py-2 rounded-2xl border text-center ${tone.pill}`}>
               <span className="block text-[10px] font-bold uppercase">Skor Akhir</span>
-              <span className="text-2xl font-extrabold">{summary.score !== null ? summary.score.toFixed(1) : '—'}</span>
+              <span className="text-2xl font-extrabold tabular-nums">{summary.score !== null ? summary.score.toFixed(2) : '—'}</span>
               <span className="block text-[10px] font-bold">{summary.kategoriShort}</span>
             </div>
           </div>
@@ -250,7 +250,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                     <td className="border border-slate-300 px-2 py-1 text-center font-bold text-emerald-700">{s.sesuai}</td>
                     <td className="border border-slate-300 px-2 py-1 text-center font-bold text-rose-600">{s.tidak}</td>
                     <td className="border border-slate-300 px-2 py-1 text-center">{s.na}</td>
-                    <td className="border border-slate-300 px-2 py-1 text-center font-bold">{s.score !== null ? s.score.toFixed(1) : 'N/A'}</td>
+                    <td className="border border-slate-300 px-2 py-1 text-center font-bold tabular-nums">{s.score !== null ? s.score.toFixed(2) : 'N/A'}</td>
                   </tr>
                 ))}
                 <tr className="bg-blue-50 font-extrabold">
@@ -259,8 +259,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   <td className="border border-slate-300 px-2 py-1.5 text-center">{summary.sesuai}</td>
                   <td className="border border-slate-300 px-2 py-1.5 text-center">{summary.tidak}</td>
                   <td className="border border-slate-300 px-2 py-1.5 text-center">{summary.na}</td>
-                  <td className="border border-slate-300 px-2 py-1.5 text-center text-blue-700">
-                    {summary.score !== null ? summary.score.toFixed(1) : '—'}
+                  <td className="border border-slate-300 px-2 py-1.5 text-center text-blue-700 tabular-nums">
+                    {summary.score !== null ? summary.score.toFixed(2) : '—'}
                   </td>
                 </tr>
               </tbody>
