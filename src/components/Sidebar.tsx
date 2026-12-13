@@ -174,25 +174,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </nav>
 
-          {/* Right: Live Storage Chip + Sync + Primary CTA (Visible on Mobile & Desktop!) */}
+          {/* Right: Crystal-Clear Cloud Refresh Pill + Primary CTA (Mobile & Desktop) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onSync}
-              title={isCloudConfigured ? 'Sinkronkan data terbaru dari Supabase Cloud' : 'Muat ulang data lokal'}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/90 text-xs transition"
+              disabled={syncing}
+              title={
+                isCloudConfigured
+                  ? 'Klik untuk memuat data terbaru dari semua karyawan (Cloud Real-Time)'
+                  : 'Muat ulang data lokal'
+              }
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-xl border text-[11px] sm:text-xs font-bold transition-all active:scale-[0.98] disabled:opacity-75 ${
+                isCloudConfigured
+                  ? 'bg-emerald-50/90 hover:bg-emerald-100 border-emerald-200/90 text-emerald-900 shadow-sm shadow-emerald-500/5'
+                  : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900'
+              }`}
             >
               {isCloudConfigured ? (
-                <Cloud className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="relative flex items-center justify-center shrink-0">
+                  <Cloud className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white" />
+                </span>
               ) : (
-                <HardDrive className="w-3.5 h-3.5 text-amber-600" />
+                <HardDrive className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               )}
-              <span className="hidden xl:inline font-bold text-slate-700">
-                {isCloudConfigured ? 'Cloud' : `${storeCount} Toko`}
+              <span className="sm:hidden">{syncing ? 'Sinkron…' : 'Update'}</span>
+              <span className="hidden sm:inline">
+                {syncing ? 'Memperbarui…' : isCloudConfigured ? 'Perbarui Data' : `Lokal (${storeCount})`}
               </span>
-              <span className="hidden xl:inline text-slate-300">•</span>
-              <span className="hidden xl:inline font-semibold text-slate-500">{auditCount} Audit</span>
-              <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${syncing ? 'animate-spin text-emerald-600' : ''}`} />
+              {isCloudConfigured && (
+                <span className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/90 border border-emerald-200/80 text-[10px] font-extrabold text-emerald-700 tabular-nums">
+                  {auditCount}
+                </span>
+              )}
+              <RefreshCw
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isCloudConfigured ? 'text-emerald-600' : 'text-amber-600'
+                } ${syncing ? 'animate-spin' : ''}`}
+              />
             </button>
 
             <button

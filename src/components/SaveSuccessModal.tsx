@@ -151,10 +151,18 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
             </div>
           </div>
 
-          {/* Subtle Auto-Update Reassurance */}
-          <div className="mt-3.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Dashboard BI &amp; Rekap Multi-Toko telah diperbarui otomatis</span>
+          {/* Subtle Auto-Sync Cloud Reassurance */}
+          <div className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold text-emerald-800">
+            {isCloudConfigured ? (
+              <Cloud className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            )}
+            <span>
+              {isCloudConfigured
+                ? 'Tersimpan otomatis ke Cloud — langsung tampil di perangkat Bos'
+                : 'Dashboard BI & Rekap Multi-Toko telah diperbarui otomatis'}
+            </span>
           </div>
 
           {/* Apple-Style Action Buttons */}
