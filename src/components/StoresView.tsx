@@ -133,10 +133,15 @@ export const StoresView: React.FC<StoresViewProps> = ({
       const latest = sorted[0] || null;
       const validScores = sorted.map((x) => x.summary.score).filter((v): v is number => v !== null);
       const avgScore = validScores.length ? Math.round((validScores.reduce((a, b) => a + b, 0) / validScores.length) * 10) / 10 : null;
-      const secAvgs = [0, 1, 2, 3, 4, 5, 6].map((idx) => {
+      const secStats = [0, 1, 2, 3, 4, 5, 6].map((idx) => {
         const vals = sorted.map((x) => x.summary.sections[idx].score).filter((v): v is number => v !== null);
-        return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
+        const score = vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
+        const sesuai = sorted.reduce((acc, x) => acc + x.summary.sections[idx].sesuai, 0);
+        const active = sorted.reduce((acc, x) => acc + (x.summary.sections[idx].totalPoints - x.summary.sections[idx].na), 0);
+        return { score, sesuai, active };
       });
+      const totalSesuai = sorted.reduce((acc, x) => acc + x.summary.sesuai, 0);
+      const totalActive = sorted.reduce((acc, x) => acc + (54 - x.summary.na), 0);
       const openTemuan = sorted.reduce((acc, x) => acc + x.audit.temuanUtama.filter((t) => t.status !== 'Closed').length, 0);
       const rusakBelum = sorted.reduce((acc, x) => acc + x.audit.kerusakan.filter((k) => k.sudahDilaporkan === 'Belum').length, 0);
       const kompBelum = sorted.reduce((acc, x) => acc + x.audit.komplain.filter((k) => k.sudahDitangani === 'Belum').length, 0);
@@ -147,7 +152,9 @@ export const StoresView: React.FC<StoresViewProps> = ({
         latest,
         latestScore: latest?.summary.score ?? null,
         avgScore,
-        secAvgs,
+        totalSesuai,
+        totalActive,
+        secStats,
         openTemuan,
         rusakBelum,
         kompBelum,
@@ -265,7 +272,9 @@ export const StoresView: React.FC<StoresViewProps> = ({
                   <tr>
                     <th className="px-4 py-3">Toko &amp; Area</th>
                     <th className="px-2.5 py-3 text-center">Visit</th>
-                    <th className="px-2.5 py-3 text-center">Avg Skor</th>
+                    <th className="px-2.5 py-3 text-center" title="Rumus Resmi: Total Sesuai ÷ (54 − N/A) × 100">
+                      Skor Total
+                    </th>
                     <th className="px-2 py-3 text-center">A</th>
                     <th className="px-2 py-3 text-center">B</th>
                     <th className="px-2 py-3 text-center">C</th>
@@ -297,13 +306,33 @@ export const StoresView: React.FC<StoresViewProps> = ({
                           </td>
                           <td className="px-2.5 py-3 text-center font-bold text-slate-700">{st.visits}</td>
                           <td className="px-2.5 py-3 text-center">
-                            <span className={`inline-block px-2.5 py-1 rounded-full font-extrabold border ${tone.pill}`}>
-                              {st.avgScore !== null ? st.avgScore.toFixed(1) : '—'}
-                            </span>
+                            <div className="flex flex-col items-center">
+                              <span className={`inline-block px-2.5 py-0.5 rounded-full font-extrabold border tabular-nums ${tone.pill}`}>
+                                {st.avgScore !== null ? st.avgScore.toFixed(1) : '—'}
+                              </span>
+                              {st.avgScore !== null && st.totalActive > 0 && (
+                                <span className="text-[10px] font-semibold text-slate-500 mt-1 tabular-nums">
+                                  {st.totalSesuai}/{st.totalActive} poin
+                                </span>
+                              )}
+                            </div>
                           </td>
-                          {st.secAvgs.map((sc, i) => (
-                            <td key={i} className={`px-2 py-3 text-center ${heatCellClass(sc)}`}>
-                              {sc !== null ? sc.toFixed(0) : '—'}
+                          {st.secStats.map((sec, i) => (
+                            <td
+                              key={i}
+                              className={`px-2 py-2.5 text-center ${heatCellClass(sec.score)}`}
+                              title={sec.score !== null ? `${sec.sesuai} Sesuai dari ${sec.active} poin aktif (${sec.score.toFixed(1)}%)` : 'Belum dinilai'}
+                            >
+                              {sec.score !== null ? (
+                                <div className="flex flex-col items-center leading-tight">
+                                  <span className="tabular-nums">{sec.score.toFixed(0)}</span>
+                                  <span className="text-[10px] font-semibold opacity-65 tabular-nums mt-0.5">
+                                    {sec.sesuai}/{sec.active}
+                                  </span>
+                                </div>
+                              ) : (
+                                '—'
+                              )}
                             </td>
                           ))}
                           <td className="px-2.5 py-3 text-center">
@@ -356,6 +385,15 @@ export const StoresView: React.FC<StoresViewProps> = ({
                   )}
                 </tbody>
               </table>
+            </div>
+            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+              <span>
+                <strong className="text-slate-800">Rumus Resmi Audit SC:</strong> Skor Total = Total Poin Sesuai ÷ (54 − N/A) × 100{' '}
+                <span className="text-slate-400">(bukan rata-rata kolom A–G)</span>
+              </span>
+              <span className="text-slate-500">
+                Angka kecil di bawah skor (mis. <strong>49/50</strong> atau <strong>2/3</strong>) = jumlah poin Sesuai / poin aktif
+              </span>
             </div>
           </div>
         </div>
