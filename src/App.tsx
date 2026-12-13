@@ -43,10 +43,14 @@ export function App() {
   const syncData = async (silent = false) => {
     setSyncing(true);
     try {
-      const { stores: s, audits: a, source } = await loadAllData();
+      const { stores: s, audits: a, source, migratedCount, cloudError } = await loadAllData();
       setStores(s);
       setAudits(a);
-      if (!silent) {
+      if (migratedCount) {
+        showToast(`${migratedCount} data lokal otomatis disinkronkan ke Supabase Cloud!`);
+      } else if (cloudError && !silent) {
+        showToast(`Gagal hubungi Supabase Cloud (${cloudError}). Cek API Key di Vercel.`);
+      } else if (!silent) {
         showToast(
           source === 'cloud'
             ? `Sinkron Cloud sukses (${s.length} toko • ${a.length} audit terbaru).`
@@ -81,12 +85,17 @@ export function App() {
 
   useEffect(() => {
     loadAllData()
-      .then(async ({ stores: s, audits: a }) => {
+      .then(async ({ stores: s, audits: a, migratedCount, cloudError }) => {
         const { nextStores, nextAudits, changed } = cleanKnownTypos(s, a);
         setStores(nextStores);
         setAudits(nextAudits);
+        if (migratedCount) {
+          showToast(`${migratedCount} data dari perangkat ini otomatis disinkronkan ke Supabase Cloud!`);
+        } else if (cloudError) {
+          showToast(`Koneksi Supabase Cloud terkendala (${cloudError}). Cek API Key di Vercel.`);
+        }
         if (changed) {
-          await replaceAllData(nextStores, nextAudits);
+          await replaceAllData(nextStores, nextAudits).catch(() => {});
         }
       })
       .finally(() => setLoading(false));
@@ -178,10 +187,16 @@ export function App() {
   };
 
   const handleImportBackup = async (s: StoreMaster[], a: AuditRecord[]) => {
-    await replaceAllData(s, a);
-    setStores(s);
-    setAudits(a);
-    showToast(`Backup dipulihkan: ${s.length} toko & ${a.length} kunjungan.`);
+    try {
+      await replaceAllData(s, a);
+      setStores(s);
+      setAudits(a);
+      showToast(`Backup dipulihkan: ${s.length} toko & ${a.length} kunjungan.`);
+    } catch (err) {
+      setStores(s);
+      setAudits(a);
+      showToast(err instanceof Error ? err.message : 'Gagal sinkron ke Cloud.');
+    }
   };
 
   const handleImportExcel = async (file: File): Promise<{ ok: boolean; message: string }> => {
@@ -244,8 +259,11 @@ export function App() {
       const msg = `Berhasil import dari Excel! ${addedAudits} kunjungan baru${updatedAudits ? `, ${updatedAudits} diperbarui` : ''}${addedStores ? `, ${addedStores} toko baru didaftarkan` : ''}.`;
       showToast(msg);
       return { ok: true, message: msg };
-    } catch {
-      const msg = 'Gagal membaca file Excel. Pastikan file berformat .xlsx atau .xls yang valid.';
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message.includes('Cloud')
+          ? err.message
+          : 'Gagal membaca file Excel. Pastikan file berformat .xlsx atau .xls yang valid.';
       showToast(msg);
       return { ok: false, message: msg };
     }

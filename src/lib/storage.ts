@@ -138,7 +138,15 @@ async function offloadAuditPhotos(audit: AuditRecord): Promise<AuditRecord> {
   return { ...audit, photos, kerusakan };
 }
 
-export async function loadAllData(): Promise<{ stores: StoreMaster[]; audits: AuditRecord[]; source: 'cloud' | 'local' }> {
+const CLOUD_MIGRATED_KEY = 'buana_cloud_synced_once_v1';
+
+export async function loadAllData(): Promise<{
+  stores: StoreMaster[];
+  audits: AuditRecord[];
+  source: 'cloud' | 'local';
+  migratedCount?: number;
+  cloudError?: string;
+}> {
   if (isCloudConfigured) {
     try {
       const [sRes, aRes] = await Promise.all([
@@ -150,9 +158,34 @@ export async function loadAllData(): Promise<{ stores: StoreMaster[]; audits: Au
         const aRows = (await aRes.json()) as { payload: AuditRecord }[];
         const stores = sRows.map((r) => r.payload);
         const audits = aRows.map((r) => r.payload);
+
+        // One-time safe auto-migration: if Cloud is still empty and this browser already has local data,
+        // upload the local data up to Cloud automatically instead of overwriting it with empty data.
+        const hasSyncedBefore = typeof localStorage !== 'undefined' && localStorage.getItem(CLOUD_MIGRATED_KEY) === '1';
+        if (stores.length === 0 && audits.length === 0 && !hasSyncedBefore) {
+          const [localStores, localAudits] = await Promise.all([
+            idbGetAll<StoreMaster>(STORE_STORES),
+            idbGetAll<AuditRecord>(STORE_AUDITS),
+          ]);
+          if (localStores.length > 0 || localAudits.length > 0) {
+            await replaceAllData(localStores, localAudits, false);
+            if (typeof localStorage !== 'undefined') localStorage.setItem(CLOUD_MIGRATED_KEY, '1');
+            return {
+              stores: localStores,
+              audits: localAudits,
+              source: 'cloud',
+              migratedCount: localAudits.length || localStores.length,
+            };
+          }
+        }
+
+        if (typeof localStorage !== 'undefined') localStorage.setItem(CLOUD_MIGRATED_KEY, '1');
         await Promise.all([idbReplaceAll(STORE_STORES, stores), idbReplaceAll(STORE_AUDITS, audits)]);
         return { stores, audits, source: 'cloud' };
       }
+      const errCode = !sRes.ok ? sRes.status : aRes.status;
+      const [stores, audits] = await Promise.all([idbGetAll<StoreMaster>(STORE_STORES), idbGetAll<AuditRecord>(STORE_AUDITS)]);
+      return { stores, audits, source: 'local', cloudError: `HTTP ${errCode}` };
     } catch {
       // Fall back to local IndexedDB cache when offline
     }
@@ -219,21 +252,23 @@ export async function replaceAllData(stores: StoreMaster[], audits: AuditRecord[
       ]);
     }
     if (stores.length > 0) {
-      await fetch(`${SUPABASE_URL}/rest/v1/buana_stores`, {
+      const sUp = await fetch(`${SUPABASE_URL}/rest/v1/buana_stores`, {
         method: 'POST',
         headers: sbHeaders(),
         body: JSON.stringify(stores.map((s) => ({ id: s.id, payload: s, updated_at: new Date().toISOString() }))),
-      }).catch(() => {});
+      });
+      if (!sUp.ok) throw new Error(`Gagal sinkron toko ke Cloud (HTTP ${sUp.status})`);
     }
     if (preparedAudits.length > 0) {
       // Chunk upserts by 25 records so large Excel imports never exceed payload limits
       for (let i = 0; i < preparedAudits.length; i += 25) {
         const chunk = preparedAudits.slice(i, i + 25);
-        await fetch(`${SUPABASE_URL}/rest/v1/buana_audits`, {
+        const aUp = await fetch(`${SUPABASE_URL}/rest/v1/buana_audits`, {
           method: 'POST',
           headers: sbHeaders(),
           body: JSON.stringify(chunk.map((a) => ({ id: a.id, payload: a, updated_at: new Date().toISOString() }))),
-        }).catch(() => {});
+        });
+        if (!aUp.ok) throw new Error(`Gagal sinkron audit ke Cloud (HTTP ${aUp.status})`);
       }
     }
   }
