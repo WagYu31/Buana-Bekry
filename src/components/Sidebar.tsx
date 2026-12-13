@@ -228,11 +228,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </header>
 
-      {/* Mobile Floating Bottom Dock (iPhone safe-area aware) */}
+      {/* Bold Native-App Mobile Bottom Navigation Bar (BUANA Dark Espresso + Glowing Active Pill) */}
       <nav
         aria-label="Navigasi mobile"
-        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
-        className="no-print lg:hidden fixed inset-x-3 z-30 bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-[0_8px_30px_rgba(15,23,42,0.14)]"
+        style={{ paddingBottom: 'max(0.6rem, env(safe-area-inset-bottom))' }}
+        className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#17120F]/95 backdrop-blur-2xl border-t border-amber-400/25 rounded-t-[24px] px-2 pt-2 grid grid-cols-5 gap-1 shadow-[0_-10px_32px_rgba(15,23,42,0.24)]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -242,15 +242,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
-                isActive ? `${item.mobileActive} font-extrabold` : 'text-slate-500 font-semibold'
-              }`}
+              className="group relative flex flex-col items-center justify-center py-0.5 rounded-2xl active:scale-95 transition-all duration-150 focus:outline-none"
             >
-              <Icon className="w-5 h-5" />
-              <span className="text-[10px] mt-0.5 truncate max-w-full">{item.shortLabel}</span>
-              {item.id === 'history' && openIssuesCount > 0 && (
-                <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-rose-500" />
-              )}
+              {/* Crisp icon capsule: vibrant gradient glow when active, clean elevated slate when idle */}
+              <span
+                className={`relative flex items-center justify-center w-12 h-8 rounded-2xl transition-all duration-200 ${
+                  isActive
+                    ? `${item.activeIconBg} scale-[1.04] ring-1 ring-white/25`
+                    : 'bg-white/[0.06] text-stone-300 group-hover:bg-white/10 group-hover:text-white'
+                }`}
+              >
+                <Icon className={`w-[21px] h-[21px] ${isActive ? 'stroke-[2.4]' : 'stroke-[2]'}`} />
+
+                {item.id === 'stores' && storeCount > 0 && (
+                  <span
+                    className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-[#17120F] ${
+                      isActive ? 'bg-white text-sky-700' : 'bg-sky-500 text-white'
+                    }`}
+                  >
+                    {storeCount}
+                  </span>
+                )}
+                {item.id === 'history' && openIssuesCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center tabular-nums bg-rose-500 text-white ring-2 ring-[#17120F]">
+                    {openIssuesCount}
+                  </span>
+                )}
+              </span>
+
+              <span
+                className={`text-[11px] mt-1 tracking-tight leading-none truncate max-w-full transition-colors ${
+                  isActive ? 'font-extrabold text-white' : 'font-semibold text-stone-400 group-hover:text-stone-200'
+                }`}
+              >
+                {item.shortLabel}
+              </span>
             </button>
           );
         })}

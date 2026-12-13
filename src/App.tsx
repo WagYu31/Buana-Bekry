@@ -373,7 +373,7 @@ export function App() {
       </main>
 
       {/* Official Copyright & Support Footer */}
-      <footer className="no-print border-t border-slate-200/80 bg-white/80 backdrop-blur-md pb-24 lg:pb-0">
+      <footer className="no-print border-t border-slate-200/80 bg-white/80 backdrop-blur-md pb-28 lg:pb-0">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-center sm:text-left">
             <img
