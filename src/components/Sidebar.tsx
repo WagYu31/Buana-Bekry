@@ -208,10 +208,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </header>
 
-      {/* Mobile Floating Bottom Dock */}
+      {/* Mobile Floating Bottom Dock (iPhone safe-area aware) */}
       <nav
         aria-label="Navigasi mobile"
-        className="no-print lg:hidden fixed bottom-3 inset-x-3 z-30 bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-[0_8px_30px_rgba(15,23,42,0.14)]"
+        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        className="no-print lg:hidden fixed inset-x-3 z-30 bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-[0_8px_30px_rgba(15,23,42,0.14)]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

@@ -20,6 +20,7 @@ import { SettingsView } from './components/SettingsView';
 import { PrintReportModal } from './components/PrintReportModal';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { SaveSuccessModal } from './components/SaveSuccessModal';
+import { InstallAppBanner } from './components/InstallAppBanner';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
@@ -288,6 +289,7 @@ export function App() {
       {/* Main Full-Width Content Area */}
       <main className="no-print">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+          <InstallAppBanner />
           {loading ? (
             <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
               <img src="/buana-logo.jpg" alt="BUANA" className="w-16 h-16 rounded-full animate-pulse bg-black" />
