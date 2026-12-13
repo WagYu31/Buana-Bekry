@@ -179,9 +179,9 @@ export const StoresView: React.FC<StoresViewProps> = ({
             <Store className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold">Rekap Multi-Toko &amp; Master Daftar Toko</h1>
+            <h1 className="text-xl font-extrabold tracking-tight">Daftar &amp; Evaluasi Seluruh Outlet</h1>
             <p className="text-xs text-sky-100 mt-0.5">
-              Kelola hingga 100+ toko BUANA Bakery &amp; Coffee dengan Heatmap Skor A–G otomatis
+              Pemetaan skor kepatuhan per bagian (A–G), riwayat kunjungan, dan pengelolaan data master outlet
             </p>
           </div>
         </div>

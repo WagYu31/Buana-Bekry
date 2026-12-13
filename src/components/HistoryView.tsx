@@ -111,9 +111,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             <History className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold">Riwayat Kunjungan &amp; Action Tracker</h1>
+            <h1 className="text-xl font-extrabold tracking-tight">Arsip Laporan Audit &amp; Tindak Lanjut</h1>
             <p className="text-xs text-purple-100 mt-0.5">
-              Cetak PDF per kunjungan, lihat foto bukti, dan pantau progres perbaikan temuan &amp; kerusakan
+              Dokumentasi hasil kunjungan, cetakan laporan resmi PDF, serta pemantauan penyelesaian temuan lapangan
             </p>
           </div>
         </div>

@@ -342,15 +342,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="w-16 h-16 rounded-full object-cover ring-2 ring-amber-400 shadow-lg bg-black shrink-0"
             />
             <div>
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-1">
+              <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Live BI Dashboard • Audit SC
+                Audit Operasional • Audit SC
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                BUANA Bakery &amp; Coffee — Monitor Multi-Toko
+                BUANA Bakery &amp; Coffee
               </h1>
-              <p className="text-xs sm:text-sm text-stone-300 mt-0.5">
-                Kepatuhan 54 Poin SOP • Target KPI ≥ 85 • Mendukung 100+ Toko &amp; Bukti Foto
+              <p className="text-xs sm:text-sm text-stone-300/95 mt-0.5 leading-relaxed">
+                Pemantauan Kepatuhan Standar Operasional &amp; Kualitas Layanan Outlet • Target KPI ≥ 85
               </p>
             </div>
           </div>
@@ -424,7 +424,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
             <Filter className="w-4 h-4 text-amber-500" />
-            Filter Interaktif Dashboard (Power BI Slicer)
+            Filter Periode &amp; Outlet
           </div>
           {hasActiveFilters && (
             <button

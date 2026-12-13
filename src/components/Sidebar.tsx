@@ -126,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </span>
               </div>
               <p className="text-[11px] font-semibold text-slate-500 mt-0.5 leading-none">
-                Bakery &amp; Coffee • BI Portal
+                Bakery &amp; Coffee • Audit Operasional
               </p>
             </div>
           </button>

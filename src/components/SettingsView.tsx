@@ -72,9 +72,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="space-y-5 pb-20 lg:pb-8 max-w-4xl mx-auto">
       {/* Banner */}
       <div className="rounded-3xl bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 text-white p-6 shadow-lg">
-        <h1 className="text-xl font-extrabold">Export Laporan, Backup &amp; Sinkronisasi Cloud</h1>
+        <h1 className="text-xl font-extrabold tracking-tight">Ekspor Laporan &amp; Pengelolaan Data</h1>
         <p className="text-xs text-rose-100 mt-1">
-          Unduh rekap Excel kapan saja, backup data + foto, atau hubungkan ke Vercel &amp; Supabase untuk 100+ toko real-time
+          Impor dan ekspor laporan Excel, pencadangan data, serta status sinkronisasi sistem
         </p>
       </div>
 
