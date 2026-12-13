@@ -1,51 +1,120 @@
-import React from 'react';
-import { Printer, X, ExternalLink } from 'lucide-react';
+import React, { useState } from 'react';
+import { Printer, X, ExternalLink, Edit3, Camera, Trash2 } from 'lucide-react';
 import { AUDIT_SECTIONS } from '../data/checklist';
 import { AuditRecord, PhotoItem } from '../types';
 import { computeAuditScore, formatDateID, getScoreTone } from '../lib/scoring';
+import { compressImageFile } from '../lib/imageCompress';
 
 interface PrintReportModalProps {
   audit: AuditRecord | null;
   onClose: () => void;
+  onEdit: (audit: AuditRecord) => void;
+  onUpdateAudit: (audit: AuditRecord) => Promise<void>;
   onPreviewPhoto: (photo: PhotoItem) => void;
 }
 
-export const PrintReportModal: React.FC<PrintReportModalProps> = ({ audit, onClose, onPreviewPhoto }) => {
+export const PrintReportModal: React.FC<PrintReportModalProps> = ({
+  audit,
+  onClose,
+  onEdit,
+  onUpdateAudit,
+  onPreviewPhoto,
+}) => {
+  const [uploading, setUploading] = useState(false);
+
   if (!audit) return null;
   const summary = computeAuditScore(audit.answers, audit.spgEvaluations);
   const tone = getScoreTone(summary.score);
 
-  const allPhotos: PhotoItem[] = [
-    ...audit.photos,
-    ...audit.kerusakan.filter((k) => k.photo).map((k) => ({ ...k.photo!, caption: `Kerusakan: ${k.barang}` })),
+  const handleQuickAddPhotos = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const added: PhotoItem[] = [];
+      for (const file of Array.from(files)) {
+        const dataUrl = await compressImageFile(file);
+        added.push({
+          id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          dataUrl,
+          caption: file.name.replace(/\.[^.]+$/, ''),
+          tag: 'Temuan',
+          createdAt: new Date().toISOString(),
+        });
+      }
+      const updated: AuditRecord = {
+        ...audit,
+        photos: [...audit.photos, ...added],
+        updatedAt: new Date().toISOString(),
+      };
+      await onUpdateAudit(updated);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteGalleryPhoto = async (photoId: string) => {
+    const updated: AuditRecord = {
+      ...audit,
+      photos: audit.photos.filter((p) => p.id !== photoId),
+      updatedAt: new Date().toISOString(),
+    };
+    await onUpdateAudit(updated);
+  };
+
+  const allPhotos: (PhotoItem & { deletable?: boolean })[] = [
+    ...audit.photos.map((p) => ({ ...p, deletable: true })),
+    ...audit.kerusakan.filter((k) => k.photo).map((k) => ({ ...k.photo!, caption: `Kerusakan: ${k.barang}`, deletable: false })),
   ];
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 print-only-container">
       <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden print-only-container">
         {/* Top Action Bar (hidden when printing!) */}
-        <div className="no-print sticky top-0 z-10 px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-700">
+        <div className="no-print sticky top-0 z-10 px-4 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
           <div className="flex items-center gap-2.5 min-w-0">
-            <img src="/buana-logo.jpg" alt="BUANA" className="w-8 h-8 rounded-full object-cover bg-black" />
+            <img src="/buana-logo.jpg" alt="BUANA" className="w-8 h-8 rounded-full object-cover bg-black shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-extrabold truncate">
                 Laporan Audit — {audit.namaToko} ({audit.auditCode})
               </p>
-              <p className="text-[11px] text-slate-300">Siap Cetak A4 / Simpan PDF</p>
+              <p className="text-[11px] text-slate-300">Bisa langsung tambah foto, edit data, atau cetak PDF</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+              <Camera className="w-4 h-4" />
+              {uploading ? 'Mengupload…' : '+ Tambah Foto'}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  handleQuickAddPhotos(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => onEdit(audit)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition"
+            >
+              <Edit3 className="w-4 h-4" />
+              Edit Data
+            </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition"
             >
               <Printer className="w-4 h-4" />
-              Cetak / Save PDF
+              Cetak / PDF
             </button>
             <button
               type="button"
               onClick={onClose}
+              aria-label="Tutup laporan"
               className="p-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-white transition"
             >
               <X className="w-4 h-4" />
@@ -232,45 +301,73 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({ audit, onClo
             </div>
           )}
 
-          {/* Galeri Lampiran Foto */}
-          {(allPhotos.length > 0 || audit.driveLink) && (
-            <div className="print-break-avoid">
-              <h2 className="text-xs font-extrabold uppercase px-3 py-1.5 rounded-t-lg bg-amber-600 text-white">
+          {/* Galeri Lampiran Foto (selalu tampil saat di layar supaya mudah klik Tambah Foto!) */}
+          <div className={`print-break-avoid ${allPhotos.length === 0 && !audit.driveLink ? 'no-print' : ''}`}>
+            <div className="px-3 py-1.5 rounded-t-lg bg-amber-600 text-white flex items-center justify-between">
+              <h2 className="text-xs font-extrabold uppercase">
                 Lampiran Foto Temuan ({allPhotos.length})
               </h2>
-              <div className="p-3 border border-slate-300 rounded-b-lg space-y-3">
-                {audit.driveLink && (
-                  <a
-                    href={audit.driveLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Link Folder Google Drive: {audit.driveLink}
-                  </a>
-                )}
-                {allPhotos.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {allPhotos.map((ph) => (
-                      <figure key={ph.id} className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
-                        <img
-                          src={ph.dataUrl}
-                          alt={ph.caption}
-                          onClick={() => onPreviewPhoto(ph)}
-                          className="w-full aspect-[4/3] object-cover cursor-pointer"
-                        />
-                        <figcaption className="px-2 py-1.5 text-[10px] font-semibold text-slate-700">
-                          {ph.tag ? `[${ph.tag}] ` : ''}
-                          {ph.caption || 'Foto temuan'}
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <label className="no-print cursor-pointer inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold transition">
+                <Camera className="w-3 h-3" />
+                {uploading ? 'Mengupload…' : '+ Tambah Foto'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    handleQuickAddPhotos(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
             </div>
-          )}
+            <div className="p-3 border border-slate-300 rounded-b-lg space-y-3">
+              {audit.driveLink && (
+                <a
+                  href={audit.driveLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Link Folder Google Drive: {audit.driveLink}
+                </a>
+              )}
+              {allPhotos.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {allPhotos.map((ph) => (
+                    <figure key={ph.id} className="relative border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                      <img
+                        src={ph.dataUrl}
+                        alt={ph.caption}
+                        onClick={() => onPreviewPhoto(ph)}
+                        className="w-full aspect-[4/3] object-cover cursor-pointer"
+                      />
+                      {ph.deletable && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteGalleryPhoto(ph.id)}
+                          title="Hapus foto ini"
+                          className="no-print absolute top-1.5 right-1.5 p-1 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white shadow"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                      <figcaption className="px-2 py-1.5 text-[10px] font-semibold text-slate-700">
+                        {ph.tag ? `[${ph.tag}] ` : ''}
+                        {ph.caption || 'Foto temuan'}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              ) : (
+                <p className="no-print text-xs text-slate-500 text-center py-3">
+                  Belum ada foto dilampirkan. Klik tombol <strong>+ Tambah Foto</strong> di atas untuk langsung upload foto dari galeri / kamera!
+                </p>
+              )}
+            </div>
+          </div>
 
           {/* 3-Column Signature Block */}
           <div className="print-break-avoid pt-2">

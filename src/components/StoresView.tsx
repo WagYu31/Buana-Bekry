@@ -9,6 +9,7 @@ interface StoresViewProps {
   onSaveStore: (store: StoreMaster) => Promise<void>;
   onDeleteStore: (id: string) => Promise<void>;
   onViewReport: (audit: AuditRecord) => void;
+  onEditAudit: (audit: AuditRecord) => void;
 }
 
 function heatCellClass(score: number | null): string {
@@ -25,6 +26,7 @@ export const StoresView: React.FC<StoresViewProps> = ({
   onSaveStore,
   onDeleteStore,
   onViewReport,
+  onEditAudit,
 }) => {
   const [subTab, setSubTab] = useState<'scorecard' | 'master'>('scorecard');
   const [search, setSearch] = useState('');
@@ -324,14 +326,24 @@ export const StoresView: React.FC<StoresViewProps> = ({
                           </td>
                           <td className="px-3 py-3 text-right">
                             {st.latest && (
-                              <button
-                                type="button"
-                                onClick={() => onViewReport(st.latest!.audit)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                                Laporan
-                              </button>
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => onEditAudit(st.latest!.audit)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold transition"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                  Edit / Foto
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onViewReport(st.latest!.audit)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  Laporan
+                                </button>
+                              </div>
                             )}
                           </td>
                         </tr>

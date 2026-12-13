@@ -110,7 +110,8 @@ export function App() {
   const handleUpdateAuditInline = async (record: AuditRecord) => {
     const saved = await storageSaveAudit(record);
     setAudits((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
-    showToast('Status berhasil diperbarui.');
+    setViewingReport((cur) => (cur && cur.id === saved.id ? saved : cur));
+    showToast('Perubahan & foto berhasil disimpan!');
   };
 
   const handleDeleteAudit = async (id: string) => {
@@ -279,6 +280,11 @@ export function App() {
                   onSaveStore={handleSaveStore}
                   onDeleteStore={handleDeleteStore}
                   onViewReport={setViewingReport}
+                  onEditAudit={(a) => {
+                    setEditingAudit(a);
+                    setActiveTab('audit-form');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                 />
               )}
 
@@ -352,6 +358,13 @@ export function App() {
       <PrintReportModal
         audit={viewingReport}
         onClose={() => setViewingReport(null)}
+        onEdit={(a) => {
+          setViewingReport(null);
+          setEditingAudit(a);
+          setActiveTab('audit-form');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onUpdateAudit={handleUpdateAuditInline}
         onPreviewPhoto={setPreviewPhoto}
       />
 
