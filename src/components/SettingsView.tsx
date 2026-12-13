@@ -11,6 +11,8 @@ import {
   Phone,
   MessageCircle,
   Copyright,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import { AuditRecord, StoreMaster } from '../types';
 import { exportToExcel } from '../lib/exportExcel';
@@ -31,6 +33,26 @@ interface SettingsViewProps {
   onImportExcel: (file: File) => Promise<{ ok: boolean; message: string }>;
 }
 
+const ADMIN_PIN_SHA256 = '62ba6cd2af068f62c7b7bb93000bd8be8fc9aff992812ed1c7f9668bf2efe329';
+const ADMIN_PIN_FNV = '294eb548';
+
+async function verifyAdminPin(pin: string): Promise<boolean> {
+  const salted = `buana-audit-admin:${pin.trim()}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salted));
+    const hex = Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    return hex === ADMIN_PIN_SHA256;
+  }
+  let h = 2166136261;
+  for (let i = 0; i < salted.length; i++) {
+    h ^= salted.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16) === ADMIN_PIN_FNV;
+}
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   stores,
   audits,
@@ -43,6 +65,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [statusError, setStatusError] = useState<string | null>(null);
   const [importingExcel, setImportingExcel] = useState(false);
   const [pushingCloud, setPushingCloud] = useState(false);
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  const handleUnlockAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinError(null);
+    const ok = await verifyAdminPin(pinInput);
+    if (ok) {
+      setAdminUnlocked(true);
+      setPinInput('');
+    } else {
+      setPinError('PIN salah. Hanya Admin yang dapat membuka pengaturan ini.');
+    }
+  };
 
   const handleDownloadJson = () => {
     const payload = {
@@ -174,144 +211,218 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* Reset Data Controls */}
-      <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
-        <h2 className="text-sm font-extrabold text-slate-900">Reset Data Aplikasi</h2>
-        <p className="text-xs text-slate-600">
-          Gunakan tombol di bawah ini hanya jika ingin mengosongkan seluruh data kunjungan dan master toko dari perangkat ini (disarankan Export Backup terlebih dahulu).
-        </p>
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          {confirmClear ? (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  await onClearAll();
-                  setConfirmClear(false);
-                  setStatusNote('Seluruh data berhasil dikosongkan. Siap diisi data asli!');
-                }}
-                className="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold"
-              >
-                Ya, Kosongkan Semua Data
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmClear(false)}
-                className="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
-              >
-                Batal
-              </button>
+      {/* Protected Admin Zone: Reset Data Aplikasi + Status Database Cloud */}
+      {!adminUnlocked ? (
+        <div className="rounded-2xl bg-slate-900 text-white p-5 sm:p-6 shadow-md border border-slate-800 space-y-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-400 flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" />
             </div>
-          ) : (
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-white">
+                  Pengaturan Admin &amp; Database
+                </h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                  Terkunci PIN
+                </span>
+              </div>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Bagian <strong>Reset Data Aplikasi</strong> dan <strong>Status Database Cloud</strong> dikunci PIN Admin agar data toko tidak terhapus secara tidak sengaja.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleUnlockAdmin} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={6}
+              placeholder="Masukkan PIN Admin (6 digit)…"
+              value={pinInput}
+              onChange={(e) => {
+                setPinInput(e.target.value.replace(/\D/g, ''));
+                if (pinError) setPinError(null);
+              }}
+              className="flex-1 rounded-xl bg-slate-800/90 border border-slate-700 px-3.5 py-2.5 text-sm font-bold tracking-[0.25em] text-white placeholder:tracking-normal placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
             <button
-              type="button"
-              onClick={() => setConfirmClear(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition"
+              type="submit"
+              disabled={pinInput.length < 6}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 disabled:opacity-45 text-slate-950 text-xs sm:text-sm font-extrabold shadow transition"
             >
-              <Trash2 className="w-4 h-4" />
-              Kosongkan Semua Data
+              <Unlock className="w-4 h-4" />
+              Buka Kunci
             </button>
+          </form>
+
+          {pinError && (
+            <p className="text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2">
+              {pinError}
+            </p>
           )}
         </div>
-      </div>
-
-      {/* Vercel + Supabase Cloud Sync Status */}
-      <div className="rounded-2xl bg-slate-900 text-white p-6 shadow-md space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            {isCloudConfigured ? (
-              <Cloud className="w-5 h-5 text-emerald-400" />
-            ) : (
-              <HardDrive className="w-5 h-5 text-amber-400" />
-            )}
-            <h2 className="text-sm font-extrabold">
-              Status Database: {isCloudConfigured ? 'Terhubung Supabase Cloud (Multi-HP Real-Time)' : 'Penyimpanan Lokal Browser (IndexedDB)'}
-            </h2>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-            Siap Vercel
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-2 text-[11px]">
-          <span
-            className={`px-2.5 py-1 rounded-lg font-bold ${
-              hasSupabaseUrl && isSupabaseUrlValid
-                ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-rose-500/20 text-rose-300'
-            }`}
-          >
-            VITE_SUPABASE_URL:{' '}
-            {!hasSupabaseUrl
-              ? '✕ Belum terpasang'
-              : isSupabaseUrlValid
-                ? '✓ Format valid'
-                : '✕ Format salah (wajib https://xxxx.supabase.co)'}
-          </span>
-          <span
-            className={`px-2.5 py-1 rounded-lg font-bold ${
-              hasSupabaseKey && (supabaseKeyKind === 'publishable' || supabaseKeyKind === 'legacy-jwt')
-                ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-rose-500/20 text-rose-300'
-            }`}
-          >
-            VITE_SUPABASE_ANON_KEY:{' '}
-            {!hasSupabaseKey
-              ? '✕ Belum terpasang'
-              : supabaseKeyKind === 'publishable'
-                ? '✓ Publishable Key'
-                : supabaseKeyKind === 'legacy-jwt'
-                  ? '✓ Anon JWT Key'
-                  : supabaseKeyKind === 'secret-wrong'
-                    ? '✕ Salah (memakai Secret Key, ganti ke Publishable Key!)'
-                    : '✕ Format key tidak dikenali'}
-          </span>
-        </div>
-
-        {isCloudConfigured && (
-          <div className="pt-1 space-y-2">
+      ) : (
+        <div className="space-y-4">
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900">
+              <Unlock className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Mode Admin Terbuka (otomatis terkunci kembali saat keluar halaman)</span>
+            </div>
             <button
               type="button"
-              disabled={pushingCloud}
-              onClick={async () => {
-                setPushingCloud(true);
-                setStatusError(null);
-                setStatusNote(null);
-                try {
-                  if (!isSupabaseUrlValid) {
-                    throw new Error('Isi VITE_SUPABASE_URL di Vercel salah format. Wajib: https://xxxx.supabase.co');
-                  }
-                  if (supabaseKeyKind === 'secret-wrong') {
-                    throw new Error('Isi VITE_SUPABASE_ANON_KEY salah memakai sb_secret_. Ganti ke sb_publishable_...');
-                  }
-                  await replaceAllData(stores, audits, false);
-                  setStatusNote(`Sinkron Cloud berhasil! ${stores.length} toko & ${audits.length} audit sudah di-upload ke Supabase.`);
-                } catch (err) {
-                  setStatusError(err instanceof Error ? err.message : 'Gagal menghubungi Supabase Cloud.');
-                } finally {
-                  setPushingCloud(false);
-                }
+              onClick={() => {
+                setAdminUnlocked(false);
+                setConfirmClear(false);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 text-xs font-extrabold shadow transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shrink-0 transition"
             >
-              <Cloud className="w-4 h-4" />
-              {pushingCloud ? 'Mengunggah ke Supabase Cloud…' : `Upload ${stores.length} Toko & ${audits.length} Audit ke Cloud Sekarang`}
+              <Lock className="w-3.5 h-3.5" />
+              Kunci Kembali
             </button>
-            {statusError && (
-              <div className="rounded-xl bg-rose-500/20 border border-rose-400/40 px-3 py-2 text-xs font-bold text-rose-200">
-                ⚠️ Error Cloud: {statusError}
+          </div>
+
+          {/* Reset Data Controls */}
+          <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+            <h2 className="text-sm font-extrabold text-slate-900">Reset Data Aplikasi</h2>
+            <p className="text-xs text-slate-600">
+              Gunakan tombol di bawah ini hanya jika ingin mengosongkan seluruh data kunjungan dan master toko dari perangkat ini (disarankan Export Backup terlebih dahulu).
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {confirmClear ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onClearAll();
+                      setConfirmClear(false);
+                      setStatusNote('Seluruh data berhasil dikosongkan. Siap diisi data asli!');
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold"
+                  >
+                    Ya, Kosongkan Semua Data
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                    className="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+                  >
+                    Batal
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Kosongkan Semua Data
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Vercel + Supabase Cloud Sync Status */}
+          <div className="rounded-2xl bg-slate-900 text-white p-6 shadow-md space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                {isCloudConfigured ? (
+                  <Cloud className="w-5 h-5 text-emerald-400 shrink-0" />
+                ) : (
+                  <HardDrive className="w-5 h-5 text-amber-400 shrink-0" />
+                )}
+                <h2 className="text-sm font-extrabold">
+                  Status Database: {isCloudConfigured ? 'Terhubung Supabase Cloud (Multi-HP Real-Time)' : 'Penyimpanan Lokal Browser (IndexedDB)'}
+                </h2>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">
+                Siap Vercel
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[11px]">
+              <span
+                className={`px-2.5 py-1 rounded-lg font-bold ${
+                  hasSupabaseUrl && isSupabaseUrlValid
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300'
+                }`}
+              >
+                VITE_SUPABASE_URL:{' '}
+                {!hasSupabaseUrl
+                  ? '✕ Belum terpasang'
+                  : isSupabaseUrlValid
+                    ? '✓ Format valid'
+                    : '✕ Format salah (wajib https://xxxx.supabase.co)'}
+              </span>
+              <span
+                className={`px-2.5 py-1 rounded-lg font-bold ${
+                  hasSupabaseKey && (supabaseKeyKind === 'publishable' || supabaseKeyKind === 'legacy-jwt')
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300'
+                }`}
+              >
+                VITE_SUPABASE_ANON_KEY:{' '}
+                {!hasSupabaseKey
+                  ? '✕ Belum terpasang'
+                  : supabaseKeyKind === 'publishable'
+                    ? '✓ Publishable Key'
+                    : supabaseKeyKind === 'legacy-jwt'
+                      ? '✓ Anon JWT Key'
+                      : supabaseKeyKind === 'secret-wrong'
+                        ? '✕ Salah (memakai Secret Key, ganti ke Publishable Key!)'
+                        : '✕ Format key tidak dikenali'}
+              </span>
+            </div>
+
+            {isCloudConfigured && (
+              <div className="pt-1 space-y-2">
+                <button
+                  type="button"
+                  disabled={pushingCloud}
+                  onClick={async () => {
+                    setPushingCloud(true);
+                    setStatusError(null);
+                    setStatusNote(null);
+                    try {
+                      if (!isSupabaseUrlValid) {
+                        throw new Error('Isi VITE_SUPABASE_URL di Vercel salah format. Wajib: https://xxxx.supabase.co');
+                      }
+                      if (supabaseKeyKind === 'secret-wrong') {
+                        throw new Error('Isi VITE_SUPABASE_ANON_KEY salah memakai sb_secret_. Ganti ke sb_publishable_...');
+                      }
+                      await replaceAllData(stores, audits, false);
+                      setStatusNote(`Sinkron Cloud berhasil! ${stores.length} toko & ${audits.length} audit sudah di-upload ke Supabase.`);
+                    } catch (err) {
+                      setStatusError(err instanceof Error ? err.message : 'Gagal menghubungi Supabase Cloud.');
+                    } finally {
+                      setPushingCloud(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 text-xs font-extrabold shadow transition"
+                >
+                  <Cloud className="w-4 h-4" />
+                  {pushingCloud ? 'Mengunggah ke Supabase Cloud…' : `Upload ${stores.length} Toko & ${audits.length} Audit ke Cloud Sekarang`}
+                </button>
+                {statusError && (
+                  <div className="rounded-xl bg-rose-500/20 border border-rose-400/40 px-3 py-2 text-xs font-bold text-rose-200">
+                    ⚠️ Error Cloud: {statusError}
+                  </div>
+                )}
               </div>
             )}
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Untuk mengaktifkan sinkronisasi otomatis antar HP auditor dan HP bos saat sudah di-deploy ke <strong>Vercel</strong>:
+            </p>
+            <ol className="text-xs text-slate-300 space-y-1 list-decimal list-inside">
+              <li>Buat project gratis di <strong>supabase.com</strong> → jalankan file <code className="text-amber-300">supabase-schema.sql</code> di SQL Editor.</li>
+              <li>Di dashboard <strong>Vercel → Settings → Environment Variables</strong>, isi <code className="text-amber-300">VITE_SUPABASE_URL</code> dan <code className="text-amber-300">VITE_SUPABASE_ANON_KEY</code> lalu Redeploy.</li>
+              <li>Aplikasi otomatis beralih ke mode Cloud Real-Time untuk 100+ toko!</li>
+            </ol>
           </div>
-        )}
-        <p className="text-xs text-slate-300 leading-relaxed">
-          Untuk mengaktifkan sinkronisasi otomatis antar HP auditor dan HP bos saat sudah di-deploy ke <strong>Vercel</strong>:
-        </p>
-        <ol className="text-xs text-slate-300 space-y-1 list-decimal list-inside">
-          <li>Buat project gratis di <strong>supabase.com</strong> → jalankan file <code className="text-amber-300">supabase-schema.sql</code> di SQL Editor.</li>
-          <li>Di dashboard <strong>Vercel → Settings → Environment Variables</strong>, isi <code className="text-amber-300">VITE_SUPABASE_URL</code> dan <code className="text-amber-300">VITE_SUPABASE_ANON_KEY</code> lalu Redeploy.</li>
-          <li>Aplikasi otomatis beralih ke mode Cloud Real-Time untuk 100+ toko!</li>
-        </ol>
-      </div>
+        </div>
+      )}
 
       {/* Hak Cipta & Kontak Support Card */}
       <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-5 border border-amber-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
