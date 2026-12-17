@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Phone, MessageCircle } from 'lucide-react';
+import { CheckCircle2, Phone, MessageCircle, LogOut } from 'lucide-react';
 import { AuditRecord, NavTab, PhotoItem, StoreMaster } from './types';
 import {
   deleteAudit as storageDeleteAudit,
@@ -21,8 +21,10 @@ import { PrintReportModal } from './components/PrintReportModal';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { SaveSuccessModal } from './components/SaveSuccessModal';
 import { InstallAppBanner } from './components/InstallAppBanner';
+import { clearPortalAuthentication, isPortalAuthenticated, LoginGate } from './components/LoginGate';
 
 export function App() {
+  const [authenticated, setAuthenticated] = useState<boolean>(() => isPortalAuthenticated());
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [stores, setStores] = useState<StoreMaster[]>([]);
   const [audits, setAudits] = useState<AuditRecord[]>([]);
@@ -85,6 +87,8 @@ export function App() {
   };
 
   useEffect(() => {
+    if (!authenticated) return;
+    setLoading(true);
     loadAllData()
       .then(async ({ stores: s, audits: a, migratedCount, cloudError }) => {
         const { nextStores, nextAudits, changed } = cleanKnownTypos(s, a);
@@ -110,7 +114,7 @@ export function App() {
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
+  }, [authenticated]);
 
   const openIssuesCount = useMemo(
     () =>
@@ -270,6 +274,17 @@ export function App() {
     }
   };
 
+  if (!authenticated) {
+    return (
+      <LoginGate
+        onSuccess={() => {
+          setLoading(true);
+          setAuthenticated(true);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F6F4F0] text-slate-900 overflow-x-hidden">
       <Sidebar
@@ -405,6 +420,23 @@ export function App() {
               <Phone className="w-3.5 h-3.5" />
               Telepon
             </a>
+            <button
+              type="button"
+              onClick={() => {
+                clearPortalAuthentication();
+                setStores([]);
+                setAudits([]);
+                setViewingReport(null);
+                setEditingAudit(null);
+                setSavedSuccess(null);
+                setActiveTab('dashboard');
+                setAuthenticated(false);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Keluar
+            </button>
           </div>
         </div>
       </footer>
